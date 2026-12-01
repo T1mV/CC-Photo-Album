@@ -1,6 +1,7 @@
 from quality import is_image_sharp, create_sharp_folder, process_images
 from screenshots import is_screenshot, screenshots_folder, check_screenshots_in_folder
 
+
 #? Inputs
 #*---------------------------------------------------------------------------------
 
@@ -22,3 +23,4 @@ check_screenshots_in_folder(folder_save_path, folder_for_non_screenshots)
 
 #? Saving only one duplicate image
 #*---------------------------------------------------------------------------------
+
