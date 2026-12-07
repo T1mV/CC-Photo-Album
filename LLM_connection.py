@@ -7,13 +7,22 @@ import ollama
 from openai import OpenAI
 from PIL import Image
 from dotenv import load_dotenv
+import json
+import importlib
 
+main_pipeline = importlib.import_module("4_main")
 
 load_dotenv()
 
 prompt = "Write a very short caption for this image."
-image = "duck.png"
 
+
+def check_LLM_connection(choice, image, prompt, model):
+    try:
+        return choose_LLM_connection(choice, image, prompt, model)
+    except Exception as e:
+        print(f"LLM call failed ({choice}, {model}): {e}")
+        return None
 
 def choose_LLM_connection(choice, image, prompt, model):
     # Google AI studio connection:
@@ -29,6 +38,7 @@ def choose_LLM_connection(choice, image, prompt, model):
             config = types.GenerateContentConfig(temperature = 0),
         )
         print(f"LLM caption: {response.text}")
+        return response.text
 
     # Ollama connection:
     elif choice == "Ollama":
@@ -49,6 +59,7 @@ def choose_LLM_connection(choice, image, prompt, model):
             options = {"temperature": 0},
         )
         print(f"LLM caption: {response['message']['content']}")
+        return response['message']['content']
 
     # OpenRouter connection:
     elif choice == "OpenRouter":
@@ -75,16 +86,30 @@ def choose_LLM_connection(choice, image, prompt, model):
             temperature = 0 
         )
         print(f"LLM caption: {response.choices[0].message.content}")
+        return response.choices[0].message.content
 
     else:
         print("Input either 'GoogleAI', 'Ollama', or 'OpenRouter' as the choice.")
 
 
-choose_LLM_connection("GoogleAI", image, prompt, "gemini-3.5-flash-lite")
-# choose_LLM_connection("Ollama", image, prompt, "gemma4:e4b")
-choose_LLM_connection("OpenRouter", image, prompt, "anthropic/claude-haiku-5.5")
+def caption_selection(lens="clip", choice="GoogleAI", model="gemini-3.5-flash-lite"):
+    main_pipeline.run_selection_pipeline(lens=lens)  # runs 4_main.py pipeline
 
-# two tests for the else
-choose_LLM_connection("Test", image, prompt, "gemini-3.5-flash-lite")
-# choose_LLM_connection("GoogleAI", image, prompt, "test") 
-# this one ^ still errors because it never enters the else, fix later or make sure to use correct model name
+    with open(f"output/selection_{lens}.json", encoding="utf-8") as f:
+        data = json.load(f)
+
+    captions = {}
+    for theme in data["theme_options"]:
+        for image in theme["llm_sample_paths"]:  
+            caption = check_LLM_connection(choice, image, prompt, model)
+            if caption is None:
+                print("Stopping because the LLM call failed.")
+                return captions
+            captions[image] = caption
+    return captions
+
+
+if __name__ == "__main__":
+    caption_selection(lens="clip", choice="GoogleAI", model="gemini-3.5-flash-lite")
+    # caption_selection(lens="clip", choice="OpenRouter", model="anthropic/claude-haiku-5.5")
+    # caption_selection(lens="clip", choice="Ollama", model="gemma4:e4b")
