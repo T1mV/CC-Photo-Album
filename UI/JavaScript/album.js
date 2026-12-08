@@ -1,0 +1,55 @@
+
+// =========================================
+// LOAD SELECTED PHOTOS
+// =========================================
+
+async function loadAlbumPhotos() {
+
+    try {
+
+        const database = await new Promise((resolve, reject) => {
+
+            const request = indexedDB.open("PhotoAlbumDB", 1);
+
+            request.onsuccess = () => resolve(request.result);
+            request.onerror = () => reject(request.error);
+
+        });
+
+        const album = await new Promise((resolve, reject) => {
+
+            const transaction = database.transaction("albums", "readonly");
+            const store = transaction.objectStore("albums");
+            const request = store.get("currentAlbum");
+
+            request.onsuccess = () => resolve(request.result);
+            request.onerror = () => reject(request.error);
+
+        });
+
+        database.close();
+
+        const images = album.images;
+        const smallImages = document.querySelectorAll(".small-image");
+
+        for (let i = 0; i < 3; i++) {
+
+            const imageUrl = URL.createObjectURL(images[i].blob);
+
+            smallImages[i].src = imageUrl;
+            smallImages[i].alt = images[i].filename;
+
+        }
+
+        const mainImage = document.querySelector(".main-image");
+
+        mainImage.src = URL.createObjectURL(images[3].blob);
+        mainImage.alt = images[3].filename;
+
+    } catch (error) {
+        console.error("Could not load album photos:", error);
+    }
+
+}
+
+loadAlbumPhotos();

@@ -1,0 +1,302 @@
+
+/* =========================================
+GENERAL 
+========================================= */
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    min-height: 100vh;
+    background: #d8cfc0;
+    color: #514638;
+    font-family: Georgia, 'Times New Roman', serif;
+}
+
+/* =========================================
+UPLOAD CONTAINER
+========================================= */
+
+.upload-container {
+    width: min(100% - 40px, 1050px);
+    margin: 0 auto;
+    padding: 65px 0;
+}
+
+.upload-header {
+    text-align: center;
+    margin-bottom: 35px;
+}
+
+.sub-header {
+    color: #92785b;
+    font-size: 13px;
+    font-style: italic;
+    letter-spacing: 0.5px;
+    line-height: 1.6;
+    margin-bottom: 15px;
+}
+
+.upload-header h1 {
+    font-size: clamp(32px, 5vw, 42px);
+    font-weight: normal;
+    letter-spacing: 0.5px;
+    margin-bottom: 12px;
+}
+
+.sub-title {
+    max-width: 550px;
+    margin: 0 auto;
+    color: #806f5b;
+    font-size: 15px;
+    line-height: 1.7;
+}
+
+/* =========================================
+UPLOAD AREA
+========================================= */
+.upload-area {
+    border: 2px dashed #b5a187;
+    border-radius: 5px;
+    padding: 55px 20px;
+    text-align: center;
+    transition: background-color 0.2s ease,
+                border-color 0.2s ease;
+}
+
+.upload-area.drag-over {
+    background: #f7f1e5;
+    border-color: #92785b;
+}
+
+.upload-icon {
+    width: 52px;
+    height: 52px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 20px;
+    border-radius: 50%;
+    background: #f7f1e5;
+    color: #92785b;
+    font-size: 30px;
+}
+
+.upload-area h2 {
+    font-size: 23px;
+    font-weight: normal;
+    margin-bottom: 10px;
+}
+
+.upload-area p {
+    color: #806f5b;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.upload-area .file-info {
+    font-size: 12px;
+    color: #806f5b;
+}
+
+/* =========================================
+BUTTONS
+========================================= */
+
+
+.upload-buttons {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+
+#browse-button {
+    margin: 22px 0 15px;
+    padding: 10px 20px;
+    border: 1px solid #92785b;
+    border-radius: 3px;
+    background: #92785b;
+    color: #fbf7ee;
+    font-family: inherit;
+    font-size: 13px;
+    cursor: pointer;
+    transition: background-color 0.2s ease,
+                color 0.2s ease;
+}
+
+#browse-button:hover {
+    background: #b5a187;
+    color: #514638;
+}
+
+
+#folder-button {
+    margin: 22px 0 15px;
+    padding: 10px 20px;
+    border: 1px solid #92785b;
+    border-radius: 3px;
+    background: #f8f3e9;
+    color: #514638;
+    font-family: inherit;
+    font-size: 13px;
+    cursor: pointer;
+    transition: background-color 0.2s ease,
+                color 0.2s ease;
+}
+
+#folder-button:hover {
+    background: #92785b;
+    color: #fbf7ee;
+}
+
+
+
+#create-album-button {
+    display: block;
+    width: 100%;
+    margin-top: 10px;
+    padding: 13px;
+    border: 1px solid #92785b;
+    border-radius: 3px;
+    background: #92785b;
+    color: #fbf7ee;
+    font-family: inherit;
+    font-size: 15px;
+    cursor: pointer;
+    transition: background-color 0.2s ease,
+                color 0.2s ease,
+                opacity 0.2s ease;
+}
+
+#create-album-button:hover:not(:disabled) {
+    background: #b5a187;
+    color: #514638;
+}
+
+#create-album-button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+/* =========================================
+SELECTION HEADER
+========================================= */
+
+.selection-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    margin: 35px 0 20px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #d8cdbb;
+}
+
+.selection-header h2 {
+    font-size: 21px;
+    font-weight: normal;
+}
+
+#photo-count {
+    color: #806f5b;
+    font-size: 13px;
+}
+
+/* =========================================
+PREVIEWS
+========================================= */
+.preview-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 16px;
+}
+
+.empty-message {
+    grid-column: 1 / -1;
+    padding: 30px;
+    text-align: center;
+    color: #806f5b;
+    background: #f7f1e5;
+    border: 1px solid #d8cdbb;
+    border-radius: 4px;
+    font-size: 14px;
+}
+
+.photo-preview {
+    position: relative;
+    aspect-ratio: 1 / 1;
+    overflow: hidden;
+    border: 5px solid #fffefa;
+    border-radius: 2px;
+    background: #f7f1e5;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12);
+}
+
+.photo-preview img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.remove-photo {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    width: 27px;
+    height: 27px;
+    border: none;
+    border-radius: 50%;
+    background: rgba(80, 60, 40, 0.8);
+    color: white;
+    font-size: 17px;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+
+.remove-photo:hover {
+    background: #a33d35;
+}
+
+/* =========================================
+STATUS MESSAGE
+========================================= */
+
+
+
+.status-message {
+    min-height: 24px;
+    margin-top: 20px;
+    color: #806f5b;
+    font-size: 14px;
+    text-align: center;
+}
+
+/* =========================================
+RESPONSIVENES
+========================================= */
+
+@media (max-width: 600px) {
+
+    .upload-container {
+        padding: 35px 0;
+    }
+
+    .upload-section {
+        padding: 20px;
+    }
+
+    .upload-area {
+        padding: 40px 15px;
+    }
+
+    .preview-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+

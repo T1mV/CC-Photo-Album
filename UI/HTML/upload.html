@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Create Your Photo Album</title>
+
+    <link rel="stylesheet" href="../CSS/upload.css">
+    <script src="../JavaScript/upload.js" defer></script>
+
+    <link rel="stylesheet" href="../CSS/style.css">
+
+    <script src="../JavaScript/themes.js" defer></script>
+    <script src="../JavaScript/layouts.js" defer></script>
+    <script src="../JavaScript/album.js" defer></script>
+    <script src="../JavaScript/script.js" defer></script>
+
+</head>
+
+<body>
+    
+    <main class="upload-container">
+
+        <header class="upload-header">
+
+            <p class="sub-header">
+                Photos capture what you saw, 
+                A photobook captures what you choose to remember
+            </p>
+
+            <h1>Create your photo album</h1>
+
+            <p class="sub-title">
+                Every picture tells a story. 
+                Upload you favourite memoreis and let us bring them together.
+            </p>
+
+        </header>
+
+        <section class="upload-section">
+
+            <div class="upload-area" id="upload-area">
+
+                <div class="upload-icon">↑</div>
+
+                <h2>Drop your photos here</h2>
+
+                <p>or browse your computer to select photos</p>
+
+                <div class="upload-buttons">
+
+                    <button type="button" id="browse-button">
+                        + Add photos
+                    </button>
+
+                    <button type="button" id="folder-button">
+                        + Upload a folder
+                    </button>
+
+                </div>
+
+                <input 
+                    type="file"
+                    id="photo-input"
+                    accept="image/*"
+                    multiple
+                    hidden
+                >
+
+                <input
+                    type="file"
+                    id="folder-input"
+                    accept="image/*"
+                    webkitdirectory
+                    multiple
+                    hidden
+                >
+
+                <p class="file-info">
+                    Select all the photos you want to use.
+                </p>
+
+            </div>
+
+            <div class="selection-header">
+                
+                <h2>Your selected photos</h2>
+
+                <span id="photo-count">0 photos</span>
+
+            </div>
+
+            <div class="preview-grid" id="preview-grid">
+
+                <div class="empty-message" id="empty-message">
+                    Your selected photos will appear here.
+                </div>
+
+            </div>
+
+            <p class="status-message" id="status-message" aria-live="polite"></p>
+
+            <button
+                type="button"
+                id="create-album-button"
+                disabled
+            >
+                Create my album
+            </button>
+
+        </section>
+
+    </main>
+
+</body>
+
+</html>
