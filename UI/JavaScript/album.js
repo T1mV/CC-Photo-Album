@@ -29,6 +29,9 @@ async function loadAlbumPhotos() {
 
         database.close();
 
+        const smallCaptions = document.querySelectorAll(".small-image-caption p");
+        const mainCaption = document.querySelector(".main-description p");
+
         const images = album.images;
         const smallImages = document.querySelectorAll(".small-image");
 
@@ -38,6 +41,7 @@ async function loadAlbumPhotos() {
 
             smallImages[i].src = imageUrl;
             smallImages[i].alt = images[i].filename;
+            if (images[i].caption) smallCaptions[i].textContent = images[i].caption;
 
         }
 
@@ -45,6 +49,7 @@ async function loadAlbumPhotos() {
 
         mainImage.src = URL.createObjectURL(images[3].blob);
         mainImage.alt = images[3].filename;
+        if (images[3].caption) mainCaption.textContent = images[3].caption;
 
     } catch (error) {
         console.error("Could not load album photos:", error);

@@ -7,22 +7,22 @@ import ollama
 from openai import OpenAI
 from PIL import Image
 from dotenv import load_dotenv
-import json
-import importlib
+# import json
+# import importlib
 
-main_pipeline = importlib.import_module("4_main")
+# main_pipeline = importlib.import_module("4_main")
 
 load_dotenv()
 
 prompt = "Write a very short caption for this image."
 
 
-def check_LLM_connection(choice, image, prompt, model):
-    try:
-        return choose_LLM_connection(choice, image, prompt, model)
-    except Exception as e:
-        print(f"LLM call failed ({choice}, {model}): {e}")
-        return None
+def check_LLM_connection(choice, image, prompt, model, retries=3):
+    for attempt in range(retries):
+        try:
+            return choose_LLM_connection(choice, image, prompt, model)
+        except Exception as e:
+            print(f"LLM call failed ({choice}, {model}, attempt: {attempt+1}): {e}")
 
 def choose_LLM_connection(choice, image, prompt, model):
     # Google AI studio connection:
@@ -92,24 +92,32 @@ def choose_LLM_connection(choice, image, prompt, model):
         print("Input either 'GoogleAI', 'Ollama', or 'OpenRouter' as the choice.")
 
 
-def caption_selection(lens="clip", choice="GoogleAI", model="gemini-3.5-flash-lite"):
-    main_pipeline.run_selection_pipeline(lens=lens)  # runs 4_main.py pipeline
+# def caption_selection(lens="clip", choice="GoogleAI", model="gemini-3.5-flash-lite"):
+#     main_pipeline.run_selection_pipeline(lens=lens)  # runs 4_main.py pipeline
 
-    with open(f"output/selection_{lens}.json", encoding="utf-8") as f:
-        data = json.load(f)
+#     with open(f"output/selection_{lens}.json", encoding="utf-8") as f:
+#         data = json.load(f)
 
+#     captions = {}
+#     for theme in data["theme_options"]:
+#         for image in theme["llm_sample_paths"]:  
+#             caption = check_LLM_connection(choice, image, prompt, model)
+#             if caption is None:
+#                 print("Stopping because the LLM call failed.")
+#                 return captions
+#             captions[image] = caption
+#     return captions
+
+def caption_images(image_paths, choice="GoogleAI", model="gemini-3.5-flash-lite"):
     captions = {}
-    for theme in data["theme_options"]:
-        for image in theme["llm_sample_paths"]:  
-            caption = check_LLM_connection(choice, image, prompt, model)
-            if caption is None:
-                print("Stopping because the LLM call failed.")
-                return captions
-            captions[image] = caption
+    for path in image_paths:
+        caption = check_LLM_connection(choice, path, prompt, model)
+        captions[os.path.basename(path)] = caption or ""  # empty caption if the call failed
     return captions
 
 
 if __name__ == "__main__":
-    caption_selection(lens="clip", choice="GoogleAI", model="gemini-3.5-flash-lite")
+    # caption_selection(lens="clip", choice="GoogleAI", model="gemini-3.5-flash-lite")
     # caption_selection(lens="clip", choice="OpenRouter", model="anthropic/claude-haiku-5.5")
-    # caption_selection(lens="clip", choice="Ollama", model="gemma4:e4b")
+    test_images = ["duck.png"]  # for testing
+    print(caption_images(test_images, choice="GoogleAI", model="gemini-3.5-flash-lite"))
