@@ -29,6 +29,8 @@ async function loadAlbumPhotos() {
 
         database.close();
 
+        const smallTitles = document.querySelectorAll(".small-image-caption h3");
+        const mainTitle = document.querySelector(".main-description h2");
         const smallCaptions = document.querySelectorAll(".small-image-caption p");
         const mainCaption = document.querySelector(".main-description p");
 
@@ -41,6 +43,7 @@ async function loadAlbumPhotos() {
 
             smallImages[i].src = imageUrl;
             smallImages[i].alt = images[i].filename;
+            if (images[i].title) smallTitles[i].textContent = images[i].title;
             if (images[i].caption) smallCaptions[i].textContent = images[i].caption;
 
         }
@@ -49,6 +52,7 @@ async function loadAlbumPhotos() {
 
         mainImage.src = URL.createObjectURL(images[3].blob);
         mainImage.alt = images[3].filename;
+        if (images[3].title) mainTitle.textContent = images[3].title; 
         if (images[3].caption) mainCaption.textContent = images[3].caption;
 
     } catch (error) {

@@ -147,13 +147,14 @@ def select_four_images(uploaded_images):
                 image_bytes = image_file.read()
 
             media_type, _ = mimetypes.guess_type(original_path.name)
-            caption = caption_images([str(original_path)]).get(original_path.name, "")
+            result = caption_images([str(original_path)]).get(original_path.name, {})
 
             final_images.append({
                 "filename": original_path.name,
                 "media_type": media_type or "application/octet-stream",
                 "data": base64.b64encode(image_bytes).decode("ascii"),
-                "caption": caption,
+                "title": result.get("title", ""),
+                "caption": result.get("caption", ""),
             })
 
         return final_images

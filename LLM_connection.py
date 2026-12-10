@@ -7,14 +7,12 @@ import ollama
 from openai import OpenAI
 from PIL import Image
 from dotenv import load_dotenv
-# import json
-# import importlib
-
-# main_pipeline = importlib.import_module("4_main")
+import time
 
 load_dotenv()
 
-prompt = "Write a very short caption for this image."
+title_prompt = "Write a short title for the image (5 words max). Use plain text."
+caption_prompt = "Make a funny short caption for the image in max 2 sentences. Use plain text."
 
 
 def check_LLM_connection(choice, image, prompt, model, retries=3):
@@ -23,6 +21,9 @@ def check_LLM_connection(choice, image, prompt, model, retries=3):
             return choose_LLM_connection(choice, image, prompt, model)
         except Exception as e:
             print(f"LLM call failed ({choice}, {model}, attempt: {attempt+1}): {e}")
+            if attempt + 1 < retries:
+                time.sleep(5) # give it some time before attempting again
+
 
 def choose_LLM_connection(choice, image, prompt, model):
     # Google AI studio connection:
@@ -37,7 +38,7 @@ def choose_LLM_connection(choice, image, prompt, model):
             contents = [img, prompt],
             config = types.GenerateContentConfig(temperature = 0),
         )
-        print(f"LLM caption: {response.text}")
+        print(f"LLM response: {response.text}")
         return response.text
 
     # Ollama connection:
@@ -58,7 +59,7 @@ def choose_LLM_connection(choice, image, prompt, model):
             }],
             options = {"temperature": 0},
         )
-        print(f"LLM caption: {response['message']['content']}")
+        print(f"LLM response: {response['message']['content']}")
         return response['message']['content']
 
     # OpenRouter connection:
@@ -85,39 +86,26 @@ def choose_LLM_connection(choice, image, prompt, model):
             }],
             temperature = 0 
         )
-        print(f"LLM caption: {response.choices[0].message.content}")
+        print(f"LLM response: {response.choices[0].message.content}")
         return response.choices[0].message.content
 
     else:
         print("Input either 'GoogleAI', 'Ollama', or 'OpenRouter' as the choice.")
 
 
-# def caption_selection(lens="clip", choice="GoogleAI", model="gemini-3.5-flash-lite"):
-#     main_pipeline.run_selection_pipeline(lens=lens)  # runs 4_main.py pipeline
-
-#     with open(f"output/selection_{lens}.json", encoding="utf-8") as f:
-#         data = json.load(f)
-
-#     captions = {}
-#     for theme in data["theme_options"]:
-#         for image in theme["llm_sample_paths"]:  
-#             caption = check_LLM_connection(choice, image, prompt, model)
-#             if caption is None:
-#                 print("Stopping because the LLM call failed.")
-#                 return captions
-#             captions[image] = caption
-#     return captions
-
 def caption_images(image_paths, choice="GoogleAI", model="gemini-3.5-flash-lite"):
-    captions = {}
+    results = {}
     for path in image_paths:
-        caption = check_LLM_connection(choice, path, prompt, model)
-        captions[os.path.basename(path)] = caption or ""  # empty caption if the call failed
-    return captions
+        title = check_LLM_connection(choice, path, title_prompt, model) or "" # empty if the call failed
+        caption = check_LLM_connection(choice, path, caption_prompt, model) or "" # empty if the call failed
+
+        results[os.path.basename(path)] = {
+            "title": title,
+            "caption": caption,
+        }
+    return results
 
 
 if __name__ == "__main__":
-    # caption_selection(lens="clip", choice="GoogleAI", model="gemini-3.5-flash-lite")
-    # caption_selection(lens="clip", choice="OpenRouter", model="anthropic/claude-haiku-5.5")
     test_images = ["duck.png"]  # for testing
     print(caption_images(test_images, choice="GoogleAI", model="gemini-3.5-flash-lite"))

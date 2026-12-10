@@ -155,6 +155,7 @@ createAlbumButton.addEventListener("click", async () => {
 
             return {
                 filename: image.filename,
+                title: image.title,
                 caption: image.caption,
                 blob: new Blob(
                     [bytes],
