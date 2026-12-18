@@ -48,6 +48,8 @@ async function loadAlbumPhotos() {
 
         }
 
+        await setAutomaticLayout(Array.from(smallImages));
+
         const mainImage = document.querySelector(".main-image");
 
         mainImage.src = URL.createObjectURL(images[3].blob);

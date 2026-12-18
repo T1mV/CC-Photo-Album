@@ -1,5 +1,5 @@
 /* =========================================
-   1. GENERAL STYLING
+GENERAL
 ========================================= */
 
 * {
@@ -17,10 +17,6 @@ body {
 }
 
 
-/* =========================================
-   2. APPLICATION CONTAINER
-========================================= */
-
 .app-container {
     width: 100%;
     height: 100vh;
@@ -32,7 +28,7 @@ body {
 
 
 /* =========================================
-   3. HEADER
+HEADER
 ========================================= */
 
 .header {
@@ -56,7 +52,7 @@ body {
 
 
 /* =========================================
-   4. BOOK / TWO-PAGE SPREAD
+BOOK / TWO-PAGE SPREAD
 ========================================= */
 
 
@@ -100,10 +96,10 @@ body {
 
 
 /* =========================================
-   5. LEFT PAGE
+LEFT PAGE
 ========================================= */
 
-.small-images {
+/* .small-images {
     grid-area: small;
     background-color: #f7f1e5;
     background-image:
@@ -121,32 +117,32 @@ body {
     border-right: 1px solid #d8cdbb;
     min-height: 0;
     overflow: hidden;
-}
+} */
 
 
 /* Individual image and caption rows */
 
-.small-image-card {
+/* .small-image-card {
     display: grid;
     grid-template-columns: 1fr 1fr;
     align-items: center;
     gap: 15px;
     flex: 1;
     min-height: 0;
-}
+} */
 
 
 /* Small images */
 
-.small-image {
+/* .small-image {
     width: 100%;
     height: 100%;
-    max-height: 175px;
-    aspect-ratio: 4 / 3;
-    object-fit: cover;
+    min-width: 0;
+    min-height: 0;
+    object-fit: contain;
     display: block;
     box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12);
-}
+} */
 
 
 /* Captions */
@@ -171,7 +167,7 @@ body {
 }
 
 /* =========================================
-   6. ALTERNATING IMAGE POSITIONS
+ALTERNATING IMAGE POSITIONS
 ========================================= */
 
 .small-image-card:nth-of-type(1) .small-image,
@@ -199,7 +195,7 @@ body {
 
 
 /* =========================================
-   7. CENTRE SPINE / RIGHT PAGE
+CENTRE SPINE / RIGHT PAGE
 ========================================= */
 
 .main-image-section {
@@ -225,9 +221,10 @@ body {
 
 .main-image {
     width: 100%;
+    height: 100%;
     flex: 1;
     min-height: 0;
-    object-fit: cover;
+    object-fit: contain;
     display: block;
     margin-bottom: 15px;
 }
@@ -255,7 +252,7 @@ body {
 }
 
 /* =========================================
-   8. ALBUM CONTROLS
+  ALBUM CONTROLS
 ========================================= */
 
 .album-controls {
@@ -302,7 +299,7 @@ body {
 
 
 /* =========================================
-   9. RESPONSIVE DESIGN
+RESPONSIVENESS
 ========================================= */
 
 @media (max-width: 800px) {
@@ -354,221 +351,10 @@ body {
 
 
 
-/* =========================================
-   10. MIRRORED LAYOUTS
-========================================= */
-
-/* Swap the two pages */
-
-.album-container[data-mirrored="true"] {
-    grid-template-areas: "main small";
-}
 
 
 /* =========================================
-   11. LAYOUT 1 - CLASSIC
-   Your current layout.
-========================================= */
-
-/* No additional styling needed.
-   This uses your existing CSS. */
-
-
-/* =========================================
-   12. LAYOUT 2 - PHOTO GALLERY
-========================================= */
-
-/* Three vertically stacked photo cards.
-   Each image is above its caption. */
-
-.album-container[data-layout="2"] .small-images {
-    display: flex;
-    flex-direction: column;
-    justify-content: space-evenly;
-    gap: 12px;
-    padding: 22px 28px;
-}
-
-.album-container[data-layout="2"] .small-image-card {
-    display: flex;
-    flex-direction: column;
-    flex: 1;
-    min-height: 0;
-    justify-content: center;
-    align-items: stretch;
-    gap: 5px;
-}
-
-.album-container[data-layout="2"] .small-image {
-    width: 100%;
-    height: 100%;
-    max-height: 135px;
-    min-height: 0;
-    flex: 1;
-    object-fit: cover;
-    transform: none;
-    padding: 5px;
-    background: #fffefa;
-}
-
-.album-container[data-layout="2"] .small-image-caption {
-    text-align: center;
-    padding: 3px 5px;
-}
-
-.album-container[data-layout="2"] .small-image-caption h3 {
-    font-size: clamp(14px, 1.2vw, 18px);
-    margin-bottom: 4px;
-}
-
-.album-container[data-layout="2"] .small-image-caption p {
-    font-size: clamp(10px, 0.85vw, 13px);
-    line-height: 1.4;
-}
-
-
-/* Main image and description */
-
-.album-container[data-layout="2"] .main-image-section {
-    padding: 25px 30px;
-}
-
-.album-container[data-layout="2"] .main-image {
-    margin-bottom: 12px;
-}
-
-
-/* =========================================
-   13. LAYOUT 3 - PHOTO COLLAGE
-========================================= */
-
-/* Arrange the three smaller photos as a collage:
-   two cards on top, one wide card underneath. */
-
-.album-container[data-layout="3"] .small-images {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-rows: 1fr 1fr;
-    gap: 12px;
-    padding: 22px 25px;
-}
-
-.album-container[data-layout="3"] .small-image-card {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: stretch;
-    min-height: 0;
-    gap: 5px;
-}
-
-/* Third card spans the full width */
-
-.album-container[data-layout="3"] .small-image-card:nth-child(3) {
-    grid-column: 1 / -1;
-}
-
-/* Images */
-
-.album-container[data-layout="3"] .small-image {
-    width: 100%;
-    height: 100%;
-    max-height: 130px;
-    min-height: 0;
-    flex: 1;
-    object-fit: cover;
-    transform: none;
-    padding: 5px;
-    background: #fffefa;
-}
-
-/* Captions */
-
-.album-container[data-layout="3"] .small-image-caption {
-    padding: 2px 5px;
-    text-align: center;
-}
-
-.album-container[data-layout="3"] .small-image-caption h3 {
-    font-size: clamp(13px, 1.1vw, 17px);
-    margin-bottom: 3px;
-}
-
-.album-container[data-layout="3"] .small-image-caption p {
-    font-size: clamp(10px, 0.8vw, 12px);
-    line-height: 1.4;
-}
-
-
-/* Main page: image and description side by side */
-
-.album-container[data-layout="3"] .main-image-section {
-    flex-direction: row;
-    align-items: stretch;
-    gap: 18px;
-    padding: 25px 25px;
-}
-
-.album-container[data-layout="3"] .main-image {
-    width: 55%;
-    height: 100%;
-    flex: 0 0 55%;
-    min-height: 0;
-    margin-bottom: 0;
-    object-fit: cover;
-}
-
-.album-container[data-layout="3"] .main-description {
-    flex: 1;
-    align-self: center;
-    padding: 5px;
-}
-
-.album-container[data-layout="3"] .main-description h2 {
-    font-size: clamp(20px, 1.7vw, 28px);
-}
-
-.album-container[data-layout="3"] .main-description p {
-    font-size: clamp(11px, 0.9vw, 14px);
-    line-height: 1.7;
-}
-
-
-/* =========================================
-   14. RESPONSIVE LAYOUT ORDER
-========================================= */
-
-@media (max-width: 800px) {
-
-    .album-container {
-        grid-template-columns: 1fr;
-        grid-template-areas:
-            "small"
-            "main";
-    }
-
-    .album-container[data-mirrored="true"] {
-        grid-template-areas:
-            "main"
-            "small";
-    }
-
-    .album-container[data-layout="3"] .main-image-section {
-        flex-direction: column;
-    }
-
-    .album-container[data-layout="3"] .main-image {
-        width: 100%;
-        flex: 1;
-        min-height: 300px;
-    }
-}
-
-
-
-
-/* =========================================
-   15. DYNAMIC THEME COLOURS
+DYNAMIC THEME COLOURS
 ========================================= */
 
 /* Main background */
@@ -659,7 +445,7 @@ body {
 
 
 /* =========================================
-   THEME STICKERS
+THEME STICKERS
 ========================================= */
 
 .small-images,

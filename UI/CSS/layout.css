@@ -1,0 +1,322 @@
+
+
+/* =========================================
+MIRRORED LAYOUTS
+========================================= */
+
+/* Swap the two pages */
+
+.album-container[data-mirrored="true"] {
+    grid-template-areas: "main small";
+}
+
+
+/* =========================================
+SHARED
+========================================= */
+
+.small-images {
+    grid-area: small;
+    min-width: 0;
+    min-height: 0;
+}
+
+.small-image-card {
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.small-image-card .small-image {
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+    object-fit: contain;
+    display: block;
+}
+
+.small-image-card .small-image-caption {
+    min-width: 0;
+    overflow-wrap: break-word;
+}
+
+/* =========================================
+LAYOUT 1 - 3x LANDSCAPE
+========================================= */
+
+.album-container[data-layout="1"] .small-images {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-evenly;
+    gap: 12px;
+    padding: 25px 30px;
+}
+
+.album-container[data-layout="1"] .small-image-card {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    flex: 1;
+    gap: 15px;
+}
+
+.album-container[data-layout="1"] .small-image-card .small-image {
+    max-height: 100%;
+    object-fit: contain;
+}
+
+.album-container[data-layout="1"] .small-image-caption {
+    border-left: 1px solid rgba(0, 0, 0, 0.25);
+    padding-left: 12px;
+}
+
+
+/* =========================================
+LAYOUT 2 - 2x LANDSCAPE, 1x PORTRAIT
+========================================= */
+
+
+.album-container[data-layout="2"] .small-images {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    padding: 22px 25px;
+}
+
+.album-container[data-layout="2"] .small-image-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: stretch;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    gap: 6px;
+}
+
+
+.album-container[data-layout="2"] .small-image-card:nth-child(1 of [data-orientation="landscape"]) {
+    grid-column: 1;
+    grid-row: 1;
+}
+
+
+.album-container[data-layout="2"] .small-image-card:nth-child(2 of [data-orientation="landscape"]) {
+    grid-column: 1;
+    grid-row: 2;
+}
+
+
+.album-container[data-layout="2"] .small-images:not(:has(.small-image-card:nth-child(2 of [data-orientation="landscape"]))) .small-image-card:nth-child(1 of [data-orientation="portrait"]) {
+    grid-column: 1;
+    grid-row: 2;
+}
+
+
+.album-container[data-layout="2"] .small-images:not(:has(.small-image-card:nth-child(2 of [data-orientation="landscape"]))) .small-image-card:nth-child(2 of [data-orientation="portrait"]) {
+    grid-column: 2;
+    grid-row: 1 / 3;
+}
+
+
+.album-container[data-layout="2"] .small-images:has(.small-image-card:nth-child(2 of [data-orientation="landscape"])) .small-image-card[data-orientation="portrait"] {
+    grid-column: 2;
+    grid-row: 1 / 3;
+}
+
+
+.album-container[data-layout="2"] .small-images:has(
+    .small-image-card:nth-child(2 of [data-orientation="landscape"])
+) .small-image-card[data-orientation="portrait"] {
+    grid-row: 1 / 3;
+}
+
+
+.album-container[data-layout="2"] .small-image-card .small-image {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    object-fit: contain;
+}
+
+
+.album-container[data-layout="2"] .small-image-caption {
+    text-align: center;
+    padding: 8px 4px 4px;
+    margin-top: 4px;
+    border-top: 1px solid rgba(0, 0, 0, 0.25);
+}
+
+.album-container[data-layout="2"] .small-image-caption h3 {
+    font-size: clamp(13px, 1.1vw, 17px);
+    margin-bottom: 4px;
+}
+
+.album-container[data-layout="2"] .small-image-caption p {
+    font-size: clamp(10px, 0.8vw, 13px);
+    line-height: 1.4;
+}
+
+/* =========================================
+LAYOUT 3 - 1x LANDSCAPE, 2x PORTRAITS
+========================================= */
+
+.album-container[data-layout="3"] .small-images {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    padding: 22px 25px;
+}
+
+
+.album-container[data-layout="3"] .small-image-card {
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+/* landscape*/
+
+.album-container[data-layout="3"] .small-image-card[data-orientation="landscape"] {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.album-container[data-layout="3"] .small-image-card[data-orientation="landscape"] .small-image {
+    flex: 1;
+    width: 100%;
+    min-height: 0;
+    object-fit: contain;
+}
+
+.album-container[data-layout="3"] .small-image-card[data-orientation="landscape"] .small-image-caption {
+    border-top: 1px solid rgba(0, 0, 0, 0.25);
+    padding-top: 6px;
+    margin-top: 4px;
+    text-align: center;
+}
+
+/* portrait*/
+
+.album-container[data-layout="3"] .small-image-card[data-orientation="portrait"] {
+    grid-row: 2;
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+    align-items: center;
+    gap: 8px;
+}
+
+.album-container[data-layout="3"] .small-image-card[data-orientation="portrait"] .small-image {
+    grid-column: 1;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    object-fit: contain;
+}
+
+.album-container[data-layout="3"] .small-image-card[data-orientation="portrait"] .small-image-caption {
+    grid-column: 2;
+    text-align: left;
+    padding: 5px 0 5px 10px;
+    border-left: 1px solid rgba(0, 0, 0, 0.25);
+    min-width: 0;
+}
+
+.album-container[data-layout="3"] .small-image-caption h3 {
+    font-size: clamp(12px, 1vw, 16px);
+    margin-bottom: 5px;
+}
+
+.album-container[data-layout="3"] .small-image-caption p {
+    font-size: clamp(10px, 0.75vw, 12px);
+    line-height: 1.4;
+}
+
+/* =========================================
+LAYOUT 4 - 3x PORTRAITS
+========================================= */
+
+
+.album-container[data-layout="4"] .small-images {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: minmax(0, 1fr);
+    gap: 12px;
+    padding: 25px 20px;
+}
+
+.album-container[data-layout="4"] .small-image-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: stretch;
+    gap: 8px;
+}
+
+.album-container[data-layout="4"] .small-image-card .small-image {
+    flex: 1;
+    object-fit: contain;
+}
+
+.album-container[data-layout="4"] .small-image-caption {
+    text-align: center;
+    padding: 4px 2px;
+}
+
+.album-container[data-layout="4"] .small-image-caption h3 {
+    font-size: clamp(12px, 1vw, 16px);
+    margin-bottom: 5px;
+}
+
+.album-container[data-layout="4"] .small-image-caption p {
+    font-size: clamp(10px, 0.75vw, 12px);
+    line-height: 1.4;
+}
+
+.album-container[data-layout="4"] .small-image-caption {
+    border-top: 1px solid rgba(0, 0, 0, 0.25);
+    padding-top: 8px;
+    margin-top: 4px;
+}
+
+
+/* =========================================
+RESPONSIVE LAYOUT
+========================================= */
+
+@media (max-width: 800px) {
+
+    .album-container {
+        grid-template-columns: 1fr;
+        grid-template-areas:
+            "small"
+            "main";
+    }
+
+    .album-container[data-mirrored="true"] {
+        grid-template-areas:
+            "main"
+            "small";
+    }
+
+    .album-container[data-layout="2"] .small-images,
+    .album-container[data-layout="3"] .small-images,
+    .album-container[data-layout="4"] .small-images {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .album-container[data-layout="2"] .small-image-card,
+    .album-container[data-layout="3"] .small-image-card,
+    .album-container[data-layout="4"] .small-image-card {
+        min-height: 160px;
+    }
+}

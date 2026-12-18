@@ -1,3 +1,10 @@
+// {
+//     "liveServer.settings.port": 5501
+// } 
+// {
+//      "liveServer.settings.root": "/"
+// }
 {
-     "liveServer.settings.root": "/"
+    "liveServer.settings.port": 5501
+
 }
