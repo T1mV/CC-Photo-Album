@@ -99,52 +99,6 @@ BOOK / TWO-PAGE SPREAD
 LEFT PAGE
 ========================================= */
 
-/* .small-images {
-    grid-area: small;
-    background-color: #f7f1e5;
-    background-image:
-        repeating-linear-gradient(
-            0deg,
-            transparent,
-            transparent 3px,
-            rgba(130, 105, 75, 0.018) 4px
-        );
-    padding: 25px 30px;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-evenly;
-    gap: 12px;
-    border-right: 1px solid #d8cdbb;
-    min-height: 0;
-    overflow: hidden;
-} */
-
-
-/* Individual image and caption rows */
-
-/* .small-image-card {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    align-items: center;
-    gap: 15px;
-    flex: 1;
-    min-height: 0;
-} */
-
-
-/* Small images */
-
-/* .small-image {
-    width: 100%;
-    height: 100%;
-    min-width: 0;
-    min-height: 0;
-    object-fit: contain;
-    display: block;
-    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12);
-} */
-
-
 /* Captions */
 
 .small-image-caption {
@@ -330,6 +284,10 @@ RESPONSIVENESS
     .main-image {
         min-height: 300px;
     }
+
+    .app-container.editor-open {
+    display: flex;
+}
 }
 
 
@@ -491,3 +449,146 @@ THEME STICKERS
     position: relative;
     z-index: 2;
 }
+
+
+
+/* =========================================
+EDIT MODE
+========================================= */
+
+.album-container[data-edit-mode="true"] {
+    outline: 3px dashed var(--accent);
+    outline-offset: 3px;
+}
+
+#edit-album.editing {
+    background: var(--accent);
+    color: white;
+}
+
+.album-container[data-edit-mode="true"] .small-image,
+.album-container[data-edit-mode="true"] .main-image,
+.album-container[data-edit-mode="true"] .small-image-caption,
+.album-container[data-edit-mode="true"] .main-description {
+    cursor: pointer;
+}
+
+.album-container .selected-element {
+    outline: 3px solid var(--accent);
+    outline-offset: -3px;
+    position: relative;
+    z-index: 10;
+}
+
+.album-container[data-edit-mode="true"] .small-image:hover:not(.selected-element),
+.album-container[data-edit-mode="true"] .main-image:hover:not(.selected-element),
+.album-container[data-edit-mode="true"] .small-image-caption:hover:not(.selected-element),
+.album-container[data-edit-mode="true"] .main-description:hover:not(.selected-element) {
+    outline: 2px dashed var(--accent);
+    outline-offset: -2px;
+}
+
+/* manual editing */
+
+.element-editor {
+    background: var(--right-page);
+    border: 1px solid var(--accent);
+    border-radius: 6px;
+    padding: 18px;
+    margin-top: 12px;
+}
+
+.element-editor h2 {
+    font-size: 20px;
+    font-weight: normal;
+    margin-bottom: 12px;
+}
+
+.element-editor label {
+    display: block;
+    margin: 10px 0 5px;
+}
+
+.element-editor input,
+.element-editor textarea,
+.element-editor select {
+    width: 100%;
+    padding: 8px;
+    font-family: inherit;
+    font-size: 14px;
+    border: 1px solid var(--accent);
+    border-radius: 3px;
+    background: var(--controls);
+    color: var(--text);
+}
+
+.element-editor textarea {
+    resize: vertical;
+}
+
+.editor-buttons {
+    display: flex;
+    gap: 10px;
+    margin-top: 15px;
+}
+
+.editor-buttons button {
+    padding: 8px 16px;
+    border: 1px solid var(--accent);
+    border-radius: 3px;
+    background: var(--controls);
+    color: var(--text);
+    font-family: inherit;
+    cursor: pointer;
+}
+
+/* side panel */
+.app-container.editor-open {
+    display: grid;
+    grid-template-columns: minmax(200px, 0.8fr) minmax(0, 2.2fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: 12px;
+}
+
+.app-container.editor-open .header {
+    grid-column: 1 / -1;
+    grid-row: 1;
+}
+
+.app-container.editor-open .album-container {
+    grid-column: 2;
+    grid-row: 2;
+    min-width: 0;
+}
+
+.app-container.editor-open .album-controls {
+    grid-column: 2;
+    grid-row: 3;
+}
+
+.app-container.editor-open .element-editor {
+    grid-column: 1;
+    grid-row: 2 / 4;
+    margin-top: 0;
+    align-self: stretch;
+    overflow-y: auto;
+}
+
+#caption-input {
+    min-height: 150px;
+    resize: vertical;
+    line-height: 1.6;
+}
+
+#title-input {
+    min-height: 38px;
+}
+
+.character-counter {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 4px;
+    font-size: 11px;
+    color: var(--muted);
+}
+

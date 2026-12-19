@@ -1,16 +1,4 @@
 
-
-/* =========================================
-MIRRORED LAYOUTS
-========================================= */
-
-/* Swap the two pages */
-
-.album-container[data-mirrored="true"] {
-    grid-template-areas: "main small";
-}
-
-
 /* =========================================
 SHARED
 ========================================= */
@@ -40,6 +28,13 @@ SHARED
     min-width: 0;
     overflow-wrap: break-word;
 }
+
+/* Swap the two pages */
+
+.album-container[data-mirrored="true"] {
+    grid-template-areas: "main small";
+}
+
 
 /* =========================================
 LAYOUT 1 - 3x LANDSCAPE
