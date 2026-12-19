@@ -165,7 +165,13 @@ createAlbumButton.addEventListener("click", async () => {
 
         });
 
-        await saveSelectedImages(selectedImages);
+        const allUploadedImages = selectedPhotos.map(photo => ({
+            id: photo.id,
+            filename: photo.file.name,
+            blob: photo.file
+        }));
+
+        await saveSelectedImages(selectedImages, allUploadedImages);
 
         selectionReady = true;
 
@@ -216,7 +222,7 @@ function openAlbumDatabase() {
 }
 
 
-async function saveSelectedImages(images) {
+async function saveSelectedImages(images, allImages) {
 
     const database = await openAlbumDatabase();
 
@@ -225,7 +231,7 @@ async function saveSelectedImages(images) {
         const transaction = database.transaction("albums", "readwrite" );
         const store = transaction.objectStore("albums");
 
-        store.put({id: "currentAlbum", images: images});
+        store.put({id: "currentAlbum", images: images, allImages: allImages});
 
         transaction.oncomplete = () => {database.close(), resolve()};
         transaction.onerror = () => {database.close(), reject(transaction.error)};

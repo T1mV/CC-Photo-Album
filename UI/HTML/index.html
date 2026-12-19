@@ -12,7 +12,7 @@
     <script src="../JavaScript/themes.js" defer></script>
     <script src="../JavaScript/layouts.js" defer></script>
     <script src="../JavaScript/album.js" defer></script>
-    <script src="../JavaScript/script.js" defer></script>
+    <script src="../JavaScript/editor.js" defer></script>
 
 </head>
 
@@ -132,12 +132,18 @@
 
         <h2 id="editor-heading">Edit element</h2>
 
-        <div id="image-editor" hidden>
-            <label for="image-selector">Choose another image:</label>
-            <select id="image-selector">
-            </select>
+        <div class="editor-buttons">
+            <button id="save-edit">Save changes</button>
+            <button id="cancel-edit">Cancel</button>
         </div>
 
+        <div id="image-editor" hidden>
+            <p class="image-editor-instructions">
+                Select an image to use in your album:
+            </p>
+
+            <div id="image-gallery" class="image-gallery"></div>
+        </div>
 
         <div id="caption-editor" hidden>
 
@@ -155,12 +161,6 @@
                 <span id="caption-counter">0 / 250</span>
             </div>
 
-        </div>
-
-
-        <div class="editor-buttons">
-            <button id="save-edit">Save changes</button>
-            <button id="cancel-edit">Cancel</button>
         </div>
 
     </section>
