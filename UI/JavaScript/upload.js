@@ -1,17 +1,29 @@
 const uploadArea = document.getElementById("upload-area");
 const photoInput = document.getElementById("photo-input");
-const browseButton = document.getElementById("browse-button");
 const folderInput = document.getElementById("folder-input");
+
+const browseButton = document.getElementById("browse-button");
 const folderButton = document.getElementById("folder-button");
+
 const previewGrid = document.getElementById("preview-grid");
 const photoCount = document.getElementById("photo-count");
 const emptyMessage = document.getElementById("empty-message");
 const createAlbumButton = document.getElementById("create-album-button");
 const statusMessage = document.getElementById("status-message");
 
-let selectedPhotos = [];
-let selectionReady = false;
+const themeSelection = document.getElementById("theme-selection");
+const themeOptionsContainer = document.getElementById("theme-options");
 
+let selectionReady = false;
+let selectionSessionId = null;
+let selectedThemeId = null;
+let selectedPhotos = [];
+let availableThemes = [];
+
+
+// ######################################
+// #### Image input ##############
+// ###########################
 
 browseButton.addEventListener("click", () => {photoInput.click()});
 folderButton.addEventListener("click", () => {folderInput.click()});
@@ -37,8 +49,14 @@ uploadArea.addEventListener("drop", (event) => {
 });
 
 
+// ######################################
+// #### add and remove ##############
+// ###########################
+
 
 function addPhotos(files) {
+
+    if (selectionSessionId !== null) return;
 
     const imageFiles = Array.from(files).filter(file => file.type.startsWith("image/"));
     const invalidCount = files.length - imageFiles.length;
@@ -101,16 +119,12 @@ function renderPreviews() {
 
 function removePhoto(id) {
 
+    if (selectionSessionId !== null) return;
+
     selectedPhotos = selectedPhotos.filter(photo => photo.id !== id);
 
     renderPreviews();
 }
-
-
-
-// =========================================
-// SEND PHOTOS TO BACKEND
-// =========================================
 
 
 createAlbumButton.addEventListener("click", async () => {
@@ -120,6 +134,23 @@ createAlbumButton.addEventListener("click", async () => {
         return;
     }
 
+    if (!selectionSessionId) {
+        await analyseUploadedPhotos();
+        return;
+    }
+
+    if (selectedThemeId) {
+        await createAlbum();
+    }
+});
+
+
+// ######################################
+// #### analyse photos ##############
+// ###########################
+
+async function analyseUploadedPhotos() {
+
     if (selectedPhotos.length < 4) {
         statusMessage.textContent = "Please select at least four photos.";
         return;
@@ -127,7 +158,7 @@ createAlbumButton.addEventListener("click", async () => {
 
     createAlbumButton.disabled = true;
     createAlbumButton.textContent = "Selecting photos...";
-    statusMessage.textContent = "Uploading photos and selecting the best four. This may take a while...";
+    statusMessage.textContent = "Uploading photos and selecting the best. This may take a while...";
 
     try {
 
@@ -139,7 +170,7 @@ createAlbumButton.addEventListener("click", async () => {
         });
 
         const response = await fetch(
-            "http://127.0.0.1:8000/select-photos",
+            "http://127.0.0.1:8000/analyse-photos",
             {
                 method: "POST",
                 body: formData
@@ -147,35 +178,170 @@ createAlbumButton.addEventListener("click", async () => {
         );
 
         const result = await response.json();
-        const selectedImages = result.images.map(image => {
 
-            const sourcePhoto = selectedPhotos.find(photo => photo.id === image.id);
+        if (!response.ok) {throw new Error(result.detail || "Photo analysis failed.")};
 
-            if (!sourcePhoto) {throw new Error(`Could not find original image: ${image.filename}`)};
+        selectionSessionId = result.session_id;
 
-            const binaryString = atob(image.data);
-            const bytes = new Uint8Array(binaryString.length);
+        browseButton.disabled = true;
+        folderButton.disabled = true;
+        
+        availableThemes = result.theme_options;
+        renderThemeOptions(availableThemes);
+        themeSelection.hidden = false;
 
-            for (let i = 0; i < binaryString.length; i++) {bytes[i] = binaryString.charCodeAt(i)};
+        createAlbumButton.textContent = "Choose a photo theme";
+        createAlbumButton.disabled = true;
 
-            return {
-                id: image.id,
-                filename: image.filename,
-                title: image.title,
-                caption: image.caption,
-                blob: new Blob([bytes], { type: image.media_type }
-                )
-            };
+        statusMessage.textContent = "Your photos have been analysed, choose on the the themes below";
+        photoCount.textContent = `${selectedPhotos.length} photots analysed`;
 
+    } catch (error) {
+
+        console.error("Photo selection error:", error);
+        statusMessage.textContent = `Error: ${error.message}`;
+        createAlbumButton.textContent = "Try again";
+        createAlbumButton.disabled = false;
+    }
+}
+
+// ######################################
+// #### show themes ##############
+// ###########################
+
+function renderThemeOptions(themeoptions) {
+
+    themeOptionsContainer.innerHTML = "";
+
+    themeoptions.forEach(theme => {
+
+        const card = document.createElement("button");
+
+        card.type = "button";
+        card.className = "theme-option";
+
+        if (!theme.available) {
+            card.disabled = true;
+            card.classList.add("unavailable");
+        }
+
+        const title = document.createElement("h3");
+        title.textContent = theme.title;
+
+        const description = document.createElement("p");
+        description.textContent = theme.description;
+
+        card.appendChild(title);
+        card.appendChild(description);
+
+        if (theme.type === "cluster") {
+
+            const photoInfo = document.createElement("span")
+            photoInfo.textContent = `${theme.photo_count} photos in this group`;
+
+            card.appendChild(photoInfo);
+        }
+
+        if (!theme.available) {
+
+            const unavailableMessage = document.createElement("span");
+            unavailableMessage.textContent ="Not enough photos available";
+
+            card.appendChild(unavailableMessage);
+        }
+
+        card.addEventListener("click", () => {
+
+            if (!theme.available) {return};
+
+            selectedThemeId = theme.id;
+
+            document.querySelectorAll(".theme-option").forEach(option => {option.classList.remove("selected")});
+
+            card.classList.add("selected");
+
+            createAlbumButton.textContent = "Create my album";
+            createAlbumButton.disabled = false;
+
+            statusMessage.textContent =`Selected theme: ${theme.title}`;
         });
 
-        const allUploadedImages = selectedPhotos.map(photo => ({
-            id: photo.id,
-            filename: photo.file.name,
-            blob: photo.file
-        }));
+        themeOptionsContainer.appendChild(card);
+    });
+}
 
-        await saveSelectedImages(selectedImages, allUploadedImages);
+
+
+// ######################################
+// #### create album ##############
+// ##########################
+
+
+async function createAlbum() {
+
+    createAlbumButton.disabled = true;
+    createAlbumButton.textContent = "Creating your album...";
+    statusMessage.textContent ="Selecting your photos and generating their titles and captions...";
+
+    try {
+
+        const formData = new FormData();
+
+        formData.append("session_id", selectionSessionId);
+        formData.append("theme_id", selectedThemeId);
+
+        const response = await fetch(
+            "http://127.0.0.1:8000/create-album",
+            {
+                method: "POST",
+                body: formData
+            }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok) {throw new Error(result.detail || "Album creation failed.")};
+
+        const imageCache = new Map();
+
+        const themes = {};
+
+        Object.entries(result.themes).forEach(([themeId, images]) => {
+
+            themes[themeId] = images.map(image => {
+
+                if (imageCache.has(image.id)) {return imageCache.get(image.id)};
+
+                const binaryString = atob(image.data);
+                const bytes = new Uint8Array(binaryString.length);
+
+                for (let i = 0; i < binaryString.length; i++) {
+                    bytes[i] = binaryString.charCodeAt(i);
+                }
+
+                const convertedImage = {
+                    id: image.id,
+                    filename: image.filename,
+                    title: image.title,
+                    caption: image.caption,
+                    blob: new Blob([bytes], { type: image.media_type })
+                };
+
+                imageCache.set(image.id, convertedImage);
+
+                return convertedImage;
+            });
+        });
+
+        const selectedImages = themes[result.selected_theme];
+
+        if (!selectedImages || selectedImages.length !== 4) {
+            throw new Error("The selected theme does not contain four photos.");
+        }
+
+        const allUploadedImages = selectedPhotos.map(photo => ({id: photo.id, filename: photo.file.name, blob: photo.file}));
+
+        await saveSelectedImages(selectedImages, allUploadedImages, themes, result.selected_theme, availableThemes);
 
         selectionReady = true;
 
@@ -185,24 +351,26 @@ createAlbumButton.addEventListener("click", async () => {
             </div>
         `;
 
+        themeSelection.hidden = true;
         photoCount.textContent = "4 photos selected";
         createAlbumButton.textContent = "Take me to the photo album";
         createAlbumButton.disabled = false;
-        statusMessage.textContent = "Your photo selection is complete!";
+        statusMessage.textContent ="Your photo selection is complete!";
 
     } catch (error) {
-
-        console.error("Photo selection error:", error);
+        console.error("Album creation error:", error);
         statusMessage.textContent = `Error: ${error.message}`;
         createAlbumButton.textContent = "Try again";
         createAlbumButton.disabled = false;
     }
-});
+}
 
 
-// =========================================
-// INDEXEDDB
-// =========================================
+
+
+// ######################################
+// #### IndexDDB ##############
+// ##########################
 
 function openAlbumDatabase() {
 
@@ -217,7 +385,6 @@ function openAlbumDatabase() {
             if (!database.objectStoreNames.contains("albums")) {
                 database.createObjectStore("albums", {keyPath: "id"});
             }
-
         };
 
         request.onsuccess = () => resolve(request.result);
@@ -226,7 +393,7 @@ function openAlbumDatabase() {
 }
 
 
-async function saveSelectedImages(images, allImages) {
+async function saveSelectedImages(images, allImages, themes, selectedTheme, themeOptions) {
 
     const database = await openAlbumDatabase();
 
@@ -235,7 +402,7 @@ async function saveSelectedImages(images, allImages) {
         const transaction = database.transaction("albums", "readwrite" );
         const store = transaction.objectStore("albums");
 
-        store.put({id: "currentAlbum", images: images, allImages: allImages});
+        store.put({id: "currentAlbum", images: images, allImages: allImages, themes: themes, selectedTheme: selectedTheme, themeOptions: themeOptions});
 
         transaction.oncomplete = () => {database.close(), resolve()};
         transaction.onerror = () => {database.close(), reject(transaction.error)};

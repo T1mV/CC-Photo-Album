@@ -4,7 +4,8 @@ import tempfile
 from pathlib import Path
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from Backend.selection_adapter import select_four_images
+# from Backend.selection_adapter import select_four_images
+from Backend.selection_adapter import analyse_photos, create_album_from_theme
 from LLM_connection import regenerate_text
 
 
@@ -25,8 +26,8 @@ def home():
     return {"message": "Photo Album Backend is running!"}
 
 
-@app.post("/select-photos")
-async def select_photos(files: list[UploadFile] = File(...), photo_ids: list[str] = Form(...)):
+@app.post("/analyse-photos")
+async def analyse_uploaded_photos(files: list[UploadFile] = File(...), photo_ids: list[str] = Form(...)):
 
     uploaded_images = []
 
@@ -46,12 +47,12 @@ async def select_photos(files: list[UploadFile] = File(...), photo_ids: list[str
         if len(uploaded_images) < 4:
             raise HTTPException(status_code=400, detail="Please upload at least four images.")
 
-        selected_images = select_four_images(uploaded_images)
+        selection_result = analyse_photos(uploaded_images)
 
         return {
-            "message": "Successfully selected four images!",
-            "count": len(selected_images),
-            "images": selected_images,
+            "message": "Photo analysis completed successfully!",
+            "session_id": selection_result["session_id"],
+            "theme_options": selection_result["theme_options"]
         }
 
     except HTTPException:
@@ -61,13 +62,37 @@ async def select_photos(files: list[UploadFile] = File(...), photo_ids: list[str
         raise HTTPException(status_code=400, detail=str(error))
 
     except Exception as error:
-        print(f"Selection pipeline error: {error}")
-
-        raise HTTPException(status_code=500, detail="An error occurred while processing the uploaded images.")
+        print(f"Photo analysis error: {error}")
+        raise HTTPException(status_code=500, detail="An error occurred while analysing the uploaded photos.")
 
     finally:
         for file in files:
             await file.close()
+
+
+
+
+@app.post("/create-album")
+async def create_album(session_id: str = Form(...), theme_id: str = Form(...)):
+
+    try:
+
+        album_data = create_album_from_theme(session_id, theme_id)
+
+        return {
+            "message": "Album created successfully!",
+            "selected_theme": album_data["selected_theme"],
+            "themes": album_data["themes"]
+        }
+
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error))
+
+    except Exception as error:
+        print(f"Album creation error: {error}")
+        raise HTTPException(status_code=500, detail="An error occurred while creating the album.")
+
+
 
 
 @app.post("/regenerate-text")
@@ -76,13 +101,8 @@ async def regenerate_album_text(image: UploadFile = File(...), text_type: str = 
     temp_image_path = None
 
     try:
-        if text_type not in ["title", "caption"]:
-            raise HTTPException(status_code=400, detail="text_type must be either 'title' or 'caption'.")
 
         image_bytes = await image.read()
-
-        if not image_bytes:
-            raise HTTPException(status_code=400, detail="The uploaded image is empty.")
 
         suffix = Path(image.filename or "image.jpg").suffix or ".jpg"
 
