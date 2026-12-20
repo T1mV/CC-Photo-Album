@@ -1,18 +1,32 @@
 const editButton = document.querySelector("#edit-album");
 const editAlbumContainer = document.querySelector(".album-container");
+
 const editorPanel = document.querySelector("#element-editor");
 const editorHeading = document.querySelector("#editor-heading");
+
 const imageEditor = document.querySelector("#image-editor");
 const captionEditor = document.querySelector("#caption-editor");
+
 const titleInput = document.querySelector("#title-input");
 const captionInput = document.querySelector("#caption-input");
+
+const regenerateTitleButton = document.querySelector("#regenerate-title");
+const regenerateCaptionButton = document.querySelector("#regenerate-caption");
+
 const saveButton = document.querySelector("#save-edit");
 const cancelButton = document.querySelector("#cancel-edit");
+
 const editorButtons = document.querySelector(".editor-buttons");
 const appContainer = document.querySelector(".app-container");
+
 const titleCounter = document.querySelector("#title-counter");
 const captionCounter = document.querySelector("#caption-counter");
+
+const currentTitle = document.querySelector("#current-title");
+const currentCaption = document.querySelector("#current-caption")
+
 const imageGallery = document.querySelector("#image-gallery");
+
 const selectableElements = [
     ".small-image",
     ".main-image",
@@ -95,8 +109,11 @@ async function openEditor(element) {
         const title = element.querySelector("h3, h2");
         const caption = element.querySelector("p");
 
-        titleInput.value = title.textContent;
-        captionInput.value = caption.textContent;
+        currentTitle.textContent = title.textContent;
+        currentCaption.textContent = caption.textContent;
+
+        titleInput.value = "";
+        captionInput.value = "";
 
         titleCounter.textContent = `${titleInput.value.length} / 50`;
         captionCounter.textContent = `${captionInput.value.length} / 250`;
@@ -144,7 +161,7 @@ async function openEditor(element) {
                     usedLabel.className = "image-used-label";
                     usedLabel.textContent = "In album";
 
-                    const isUsed = currentAlbumImages.some(albumImage => albumImage.filename === photo.filename);
+                    const isUsed = currentAlbumImages.some(albumImage => isSamePhoto(albumImage, photo));
 
                     if (isUsed) {card.appendChild(usedLabel)};
 
@@ -175,15 +192,63 @@ function resetEditor() {
 }
 
 
-titleInput.addEventListener("input", function() {
+titleInput.addEventListener("input", function() {titleCounter.textContent = `${titleInput.value.length} / 50`});
+captionInput.addEventListener("input", function() {captionCounter.textContent = `${captionInput.value.length} / 250`});
 
-    titleCounter.textContent = `${titleInput.value.length} / 50`;
-});
+regenerateTitleButton.addEventListener("click", () => {regenerateText("title", regenerateTitleButton)});
+regenerateCaptionButton.addEventListener("click", () => {regenerateText("caption", regenerateCaptionButton)});
 
-captionInput.addEventListener("input", function() {
 
-    captionCounter.textContent = `${captionInput.value.length} / 250`;
-});
+async function regenerateText(textType, button) {
+
+    if (!selectedElement) return;
+
+    const originalButtonText = button.textContent;
+
+    try {
+
+        button.disabled = true;
+        button.textContent = "Generating...";
+
+        await loadAllUploadedImages();
+
+        const imageIndex = getSelectedImageIndex();
+        const photo = currentAlbumImages[imageIndex];
+
+        if (!photo || !photo.blob) {throw new Error("Could not find the selected album image.")};
+
+        const formData = new FormData();
+
+        formData.append("image", photo.blob, photo.filename);
+        formData.append("text_type", textType);
+
+        const response = await fetch("http://127.0.0.1:8000/regenerate-text", {method: "POST", body: formData});
+        const result = await response.json();
+
+        if (!response.ok) {throw new Error(result.detail || "Text regeneration failed.")};
+
+        if (textType === "title") {
+
+            titleInput.value = result.text;
+            titleCounter.textContent = `${titleInput.value.length} / 50`;
+
+        } else {
+
+            captionInput.value = result.text;
+            captionCounter.textContent = `${captionInput.value.length} / 250`;
+        }
+
+        editorHeading.textContent = "Edit caption";
+
+    } catch (error) {
+        console.error("Could not regenerate text:", error);
+        editorHeading.textContent = "AI generation failed. Please try again.";
+    } finally {
+        button.disabled = false;
+        button.textContent = originalButtonText;
+    }
+}
+
 
 
 saveButton.addEventListener("click", async function() {
@@ -198,9 +263,8 @@ saveButton.addEventListener("click", async function() {
         const caption = selectedElement.querySelector("p");
 
         if (!title || !caption) return;
-
-        title.textContent = titleInput.value;
-        caption.textContent = captionInput.value;
+        if (titleInput.value.trim() !== "") {title.textContent = titleInput.value};
+        if (captionInput.value.trim() !== "") {caption.textContent = captionInput.value};
 
     } else {
 
@@ -281,6 +345,13 @@ function clearSelection() {
 
 // image editing
 
+
+function isSamePhoto(albumImage, photo) {
+    if (albumImage.id && photo.id) {return albumImage.id === photo.id};
+    return albumImage.filename === photo.filename;
+}
+
+
 async function loadAllUploadedImages() {
     
     const database = await new Promise((resolve, reject) => {
@@ -318,7 +389,7 @@ imageGallery.addEventListener("click", function(event) {
 
     if (!photo) return;
 
-    const albumIndex = currentAlbumImages.findIndex(albumImage => albumImage.filename === photo.filename);
+    const albumIndex = currentAlbumImages.findIndex(albumImage => isSamePhoto(albumImage, photo));
 
     document.querySelectorAll(".image-gallery-item").forEach(card => {card.classList.remove("selected")});
 
@@ -367,15 +438,30 @@ function getAlbumImageElement(index) {
     return smallImages[index];
 }
 
+
 function getSelectedImageIndex() {
-    
+
     if (!selectedElement) return -1;
-    if (selectedElement.matches(".main-image")) {return 3};
 
-    const smallImages = Array.from(document.querySelectorAll(".small-image"));
+    if (selectedElement.matches(".main-image") || selectedElement.matches(".main-description")) {return 3};
 
-    return smallImages.indexOf(selectedElement);
+    if (selectedElement.matches(".small-image")) {
+
+        const smallImages = Array.from(document.querySelectorAll(".small-image"));
+
+        return smallImages.indexOf(selectedElement);
+    }
+
+    if (selectedElement.matches(".small-image-caption")) {
+
+        const smallCards = Array.from(document.querySelectorAll(".small-image-card"));
+        const selectedCard = selectedElement.closest(".small-image-card");
+
+        return smallCards.indexOf(selectedCard);
+    }
+    return -1;
 }
+
 
 
 async function replaceAlbumImage(photo) {
@@ -412,7 +498,7 @@ async function replaceAlbumImage(photo) {
             const alreadyUsed = album.images.some(
                 (image, index) =>
                     index !== imageIndex &&
-                    image.filename === photo.filename
+                    isSamePhoto(image, photo)
             );
 
             if (alreadyUsed) {
@@ -422,7 +508,7 @@ async function replaceAlbumImage(photo) {
 
             const currentImage = album.images[imageIndex];
 
-            album.images[imageIndex] = {...currentImage, filename: photo.filename, blob: photo.blob};
+            album.images[imageIndex] = {...currentImage, id: photo.id, filename: photo.filename, blob: photo.blob};
             currentAlbumImages[imageIndex] = album.images[imageIndex];
             store.put(album);
         };
@@ -442,7 +528,7 @@ function updateGallery() {
 
         if (!photo) return;
 
-        const isUsed = currentAlbumImages.some(albumImage => albumImage.filename === photo.filename);
+        const isUsed = currentAlbumImages.some(albumImage => isSamePhoto(albumImage, photo));
         const existingLabel = card.querySelector(".image-used-label");
 
         if (isUsed && !existingLabel) {

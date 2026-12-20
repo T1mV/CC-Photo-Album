@@ -147,19 +147,33 @@
 
         <div id="caption-editor" hidden>
 
-            <label for="title-input">Title:</label>
+            <label>Current title:</label>
+            <div class="current-text" id="current-title"></div>
+
+            <label for="title-input">New title:</label>
             <input type="text" id="title-input" maxlength="50">
 
             <div class="character-counter">
                 <span id="title-counter">0 / 50</span>
             </div>
 
-            <label for="caption-input">Description:</label>
+            <button type="button" id="regenerate-title">
+                Regenerate title
+            </button>
+
+            <label>Current caption:</label>
+            <div class="current-text" id="current-caption"></div>
+
+            <label for="caption-input">New caption:</label>
             <textarea id="caption-input" rows="7" maxlength="250"></textarea>
 
             <div class="character-counter">
                 <span id="caption-counter">0 / 250</span>
             </div>
+
+            <button type="button" id="regenerate-caption">
+                Regenerate caption
+            </button>
 
         </div>
 

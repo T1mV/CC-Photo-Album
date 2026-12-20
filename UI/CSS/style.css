@@ -488,6 +488,18 @@ EDIT MODE
     outline-offset: -2px;
 }
 
+
+#editor-heading {
+    text-align: center;
+}
+
+.editor-buttons {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    padding-bottom: 6px;
+}
+
 /* manual editing */
 
 .element-editor {
@@ -568,14 +580,16 @@ EDIT MODE
 
 .app-container.editor-open .element-editor {
     grid-column: 1;
-    grid-row: 2 / 4;
+    grid-row: 1 / 4;
     margin-top: 0;
+    padding-top: 12px;
     align-self: stretch;
     overflow-y: auto;
 }
 
 #caption-input {
-    min-height: 150px;
+    min-height: 50px;
+    max-height: 120px;
     resize: vertical;
     line-height: 1.6;
 }
@@ -610,7 +624,7 @@ EDIT MODE
     border: 2px solid transparent;
     border-radius: 6px;
     padding: 4px;
-    background: white;
+    background: var(--controls);
     cursor: pointer;
     text-align: left;
     min-width: 0;
@@ -623,7 +637,7 @@ EDIT MODE
 
 .image-gallery-item.selected {
     border-color: var(--accent);
-    background: #e8f4ff;
+    background: var(--left-page);
 }
 
 .image-gallery-item img {
@@ -653,4 +667,56 @@ EDIT MODE
     padding: 4px;
     border-radius: 3px;
     margin-bottom: 4px;
+}
+
+
+/* AI text editor */
+
+.current-text {
+    background: var(--left-page);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px;
+    margin: 5px 0 12px;
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.5;
+    min-height: 38px;
+    overflow-wrap: anywhere;
+}
+
+
+#regenerate-title,
+#regenerate-caption {
+    display: block;
+    width: 100%;
+    padding: 10px 14px;
+    margin: 8px 0 20px;
+    background: var(--accent);
+    color: white;
+    border: 1px solid var(--accent);
+    border-radius: 6px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s ease, transform 0.2s ease;
+}
+
+#regenerate-title:hover,
+#regenerate-caption:hover {
+    background: var(--border);
+}
+
+#regenerate-title:active,
+#regenerate-caption:active {
+    transform: scale(0.98);
+}
+
+#regenerate-title:disabled,
+#regenerate-caption:disabled {
+    background: var(--muted);
+    border-color: var(--muted);
+    cursor: wait;
+    opacity: 0.7;
 }

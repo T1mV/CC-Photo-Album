@@ -24,22 +24,6 @@ SUPPORTED_EXTENSIONS = {
 
 
 def select_four_images(uploaded_images):
-    """
-    Run the existing CLIP selection pipeline and return four
-    representative original images.
-
-    Parameters
-    ----------
-    uploaded_images:
-        A list of tuples: (filename, image_bytes)
-
-    Returns
-    -------
-    A list of four dictionaries containing:
-        filename
-        media_type
-        data (base64-encoded original image)
-    """
 
     if len(uploaded_images) < 4:
         raise ValueError("Please upload at least four images.")
@@ -53,7 +37,9 @@ def select_four_images(uploaded_images):
         image_dir = work_dir / "images"
         image_dir.mkdir()
 
-        for index, (filename, image_bytes) in enumerate(uploaded_images):
+        original_images = {}
+
+        for index, (filename, image_bytes, photo_id) in enumerate(uploaded_images):
 
             extension = Path(filename.replace("\\", "/")).suffix.lower()
 
@@ -65,6 +51,11 @@ def select_four_images(uploaded_images):
 
             with open(image_path, "wb") as image_file:
                 image_file.write(image_bytes)
+
+            original_images[safe_filename] = {
+                "filename": filename,
+                "id": photo_id
+            }
 
         if len(list(image_dir.iterdir())) < 4:
             raise ValueError("At least four supported image files are required.")
@@ -149,8 +140,11 @@ def select_four_images(uploaded_images):
             media_type, _ = mimetypes.guess_type(original_path.name)
             result = caption_images([str(original_path)]).get(original_path.name, {})
 
+            original_image = original_images[original_path.name]
+
             final_images.append({
-                "filename": original_path.name,
+                "id": original_image["id"],
+                "filename": original_image["filename"],
                 "media_type": media_type or "application/octet-stream",
                 "data": base64.b64encode(image_bytes).decode("ascii"),
                 "title": result.get("title", ""),

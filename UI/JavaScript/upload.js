@@ -133,7 +133,10 @@ createAlbumButton.addEventListener("click", async () => {
 
         const formData = new FormData();
 
-        selectedPhotos.forEach(photo => {formData.append("files", photo.file)});
+        selectedPhotos.forEach(photo => {
+            formData.append("files", photo.file);
+            formData.append("photo_ids", photo.id);
+        });
 
         const response = await fetch(
             "http://127.0.0.1:8000/select-photos",
@@ -146,20 +149,21 @@ createAlbumButton.addEventListener("click", async () => {
         const result = await response.json();
         const selectedImages = result.images.map(image => {
 
+            const sourcePhoto = selectedPhotos.find(photo => photo.id === image.id);
+
+            if (!sourcePhoto) {throw new Error(`Could not find original image: ${image.filename}`)};
+
             const binaryString = atob(image.data);
             const bytes = new Uint8Array(binaryString.length);
 
-            for (let i = 0; i < binaryString.length; i++) {
-                bytes[i] = binaryString.charCodeAt(i);
-            }
+            for (let i = 0; i < binaryString.length; i++) {bytes[i] = binaryString.charCodeAt(i)};
 
             return {
+                id: image.id,
                 filename: image.filename,
                 title: image.title,
                 caption: image.caption,
-                blob: new Blob(
-                    [bytes],
-                    { type: image.media_type }
+                blob: new Blob([bytes], { type: image.media_type }
                 )
             };
 

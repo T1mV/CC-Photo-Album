@@ -106,6 +106,21 @@ def caption_images(image_paths, choice="GoogleAI", model="gemini-3.5-flash-lite"
     return results
 
 
+def regenerate_text(image_path, text_type, choice="GoogleAI", model="gemini-3.5-flash-lite"):
+
+    if text_type == "title":
+        prompt = title_prompt
+
+    elif text_type == "caption":
+        prompt = caption_prompt
+
+    result = check_LLM_connection(choice=choice, image=image_path, prompt=prompt, model=model)
+
+    if not result:
+        raise RuntimeError("The LLM could not generate new text")
+
+    return result.strip()
+
 if __name__ == "__main__":
     test_images = ["duck.png"]  # for testing
     print(caption_images(test_images, choice="GoogleAI", model="gemini-3.5-flash-lite"))
