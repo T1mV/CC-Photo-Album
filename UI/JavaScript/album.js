@@ -100,7 +100,7 @@ async function displayAlbumPhotos(images) {
         smallCaptions[i].textContent = images[i].caption || "";
     }
 
-    await setAutomaticLayout(Array.from(smallImages));
+    // await setAutomaticLayout(Array.from(smallImages));
 
     const mainImageUrl = URL.createObjectURL(images[3].blob);
     activeImageUrls.push(mainImageUrl);
@@ -110,6 +110,8 @@ async function displayAlbumPhotos(images) {
 
     mainTitle.textContent = images[3].title || "";
     mainCaption.textContent = images[3].caption || "";
+
+    await setAutomaticLayout(Array.from(smallImages));
 }
 
 

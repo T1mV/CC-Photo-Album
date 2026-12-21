@@ -333,6 +333,26 @@ async function createAlbum() {
             });
         });
 
+        const themePhotos = {};
+
+        Object.entries(result.theme_photos).forEach(([themeId, images]) => {
+
+            themePhotos[themeId] = images.map(image => {
+
+                if (imageCache.has(image.id)) {return imageCache.get(image.id)};
+
+                const binaryString = atob(image.data);
+                const bytes = new Uint8Array(binaryString.length);
+
+                for (let i = 0; i < binaryString.length; i++) {bytes[i] = binaryString.charCodeAt(i)};
+
+                const convertedImage = {id: image.id, filename: image.filename, blob: new Blob([bytes], { type: image.media_type })};
+                imageCache.set(image.id, convertedImage);
+
+                return convertedImage;
+            });
+        });
+
         const selectedImages = themes[result.selected_theme];
 
         if (!selectedImages || selectedImages.length !== 4) {
@@ -341,7 +361,7 @@ async function createAlbum() {
 
         const allUploadedImages = selectedPhotos.map(photo => ({id: photo.id, filename: photo.file.name, blob: photo.file}));
 
-        await saveSelectedImages(selectedImages, allUploadedImages, themes, result.selected_theme, availableThemes);
+        await saveSelectedImages(selectedImages, allUploadedImages, themes, themePhotos, result.selected_theme, availableThemes);
 
         selectionReady = true;
 
@@ -393,7 +413,7 @@ function openAlbumDatabase() {
 }
 
 
-async function saveSelectedImages(images, allImages, themes, selectedTheme, themeOptions) {
+async function saveSelectedImages(images, allImages, themes, themePhotos, selectedTheme, themeOptions) {
 
     const database = await openAlbumDatabase();
 
@@ -402,7 +422,16 @@ async function saveSelectedImages(images, allImages, themes, selectedTheme, them
         const transaction = database.transaction("albums", "readwrite" );
         const store = transaction.objectStore("albums");
 
-        store.put({id: "currentAlbum", images: images, allImages: allImages, themes: themes, selectedTheme: selectedTheme, themeOptions: themeOptions});
+        store.put(
+            {
+                id: "currentAlbum", 
+                images: images, 
+                allImages: allImages, 
+                themes: themes, 
+                themePhotos: themePhotos,
+                selectedTheme: selectedTheme, 
+                themeOptions: themeOptions
+            });
 
         transaction.oncomplete = () => {database.close(), resolve()};
         transaction.onerror = () => {database.close(), reject(transaction.error)};

@@ -85,6 +85,13 @@ def analyse_photos(uploaded_images):
 
         clusters = selection_data.get("theme_options", [])
 
+        clusters_json = work_dir / "output" / "clusters_clip.json"
+
+        with open(clusters_json, "r", encoding="utf-8") as file:
+            cluster_data = json.load(file)
+
+        full_clusters = cluster_data.get("clusters", [])
+
         theme_options = []
 
         for cluster in clusters:
@@ -133,6 +140,7 @@ def analyse_photos(uploaded_images):
             "work_dir": work_dir,
             "original_images": original_images,
             "clusters": clusters,
+            "full_clusters": full_clusters,
             "theme_options": theme_options,
             "general_candidates": general_candidates,
         }
@@ -156,6 +164,7 @@ def create_album_from_theme(session_id, theme_id):
     work_dir = session["work_dir"]
     original_images = session["original_images"]
     clusters = session["clusters"]
+    full_clusters = session["full_clusters"]
     theme_options = session["theme_options"]
 
     selected_theme = next((theme for theme in theme_options if theme["id"] == theme_id), None)
@@ -164,11 +173,15 @@ def create_album_from_theme(session_id, theme_id):
         raise ValueError("The selected theme is not available.")
 
     theme_candidates = {}
+    theme_photos = {}
 
     for theme in theme_options:
 
         if theme["type"] == "general":
             candidates = session["general_candidates"]
+
+            theme_photos["general"] = [{"safe_filename": filename, "filename": original_images[filename]["filename"], "id": original_images[filename]["id"]} for filename in original_images]
+        
 
         else:
             cluster = next(
@@ -183,11 +196,54 @@ def create_album_from_theme(session_id, theme_id):
                     for candidate in cluster.get("candidate_photos", [])
                     if candidate.get("filename") in original_images][:4]
 
+            full_cluster = next(
+                (cluster for cluster in full_clusters 
+                 if cluster["cluster_id"] == theme["cluster_id"]), None)
+
+            if full_cluster:
+                theme_photos[theme["id"]] = [
+                    {"safe_filename": photo["filename"], 
+                     "filename": original_images[photo["filename"]]["filename"], 
+                     "id": original_images[photo["filename"]]["id"]}
+                    for photo in full_cluster.get("photos", [])
+                    if photo.get("filename") in original_images
+                ]
+            else:
+                theme_photos[theme["id"]] = []
+
         if len(candidates) == 4:
             theme_candidates[theme["id"]] = candidates
         else:
             theme_candidates[theme["id"]] = []
 
+    theme_photo_cache = {}
+
+    for photos in theme_photos.values():
+
+        for photo in photos:
+
+            filename = photo["safe_filename"]
+
+            if filename in theme_photo_cache:
+                continue
+
+            original_path = work_dir / "images" / filename
+
+            with open(original_path, "rb") as image_file:
+                image_bytes = image_file.read()
+
+            media_type, _ = mimetypes.guess_type(original_path.name)
+
+            theme_photo_cache[filename] = {
+                "id": photo["id"],
+                "filename": photo["filename"],
+                "media_type": media_type or "application/octet-stream",
+                "data": base64.b64encode(image_bytes).decode("ascii")
+            }
+
+    for current_theme_id, photos in theme_photos.items():
+        theme_photos[current_theme_id] = [theme_photo_cache[photo["safe_filename"]] for photo in photos]
+        
     image_cache = {}
 
     for candidates in theme_candidates.values():
@@ -226,4 +282,4 @@ def create_album_from_theme(session_id, theme_id):
     shutil.rmtree(work_dir, ignore_errors=True)
     SELECTION_SESSIONS.pop(session_id, None)
 
-    return {"selected_theme": theme_id, "themes": all_themes}
+    return {"selected_theme": theme_id, "themes": all_themes, "theme_photos": theme_photos}

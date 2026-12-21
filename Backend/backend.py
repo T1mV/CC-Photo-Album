@@ -82,7 +82,8 @@ async def create_album(session_id: str = Form(...), theme_id: str = Form(...)):
         return {
             "message": "Album created successfully!",
             "selected_theme": album_data["selected_theme"],
-            "themes": album_data["themes"]
+            "themes": album_data["themes"],
+            "theme_photos": album_data["theme_photos"]
         }
 
     except ValueError as error:

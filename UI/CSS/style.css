@@ -670,6 +670,68 @@ EDIT MODE
 }
 
 
+
+
+#image-gallery {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+}
+
+.image-gallery-section {
+    width: 100%;
+}
+
+.image-gallery-section-title {
+    margin-bottom: 10px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid #c9bda9;
+    font-size: 15px;
+}
+
+.image-gallery-section-items {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.image-gallery-item:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.image-gallery-item:disabled:hover {
+    transform: none;
+}
+
+
+/* checkboxes */
+
+.image-text-options {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 15px;
+}
+
+.image-text-options label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.image-text-options input[type="checkbox"] {
+    width: auto;
+    margin: 0;
+    padding: 0;
+    accent-color: var(--accent);
+    cursor: pointer;
+}
+
+
 /* AI text editor */
 
 .current-text {
@@ -686,8 +748,7 @@ EDIT MODE
 }
 
 
-#regenerate-title,
-#regenerate-caption {
+.regenerate-button {
     display: block;
     width: 100%;
     padding: 10px 14px;
@@ -703,20 +764,19 @@ EDIT MODE
     transition: background 0.2s ease, transform 0.2s ease;
 }
 
-#regenerate-title:hover,
-#regenerate-caption:hover {
+.regenerate-button:hover {
     background: var(--border);
 }
 
-#regenerate-title:active,
-#regenerate-caption:active {
+.regenerate-button:active {
     transform: scale(0.98);
 }
 
-#regenerate-title:disabled,
-#regenerate-caption:disabled {
+.regenerate-button:disabled {
     background: var(--muted);
     border-color: var(--muted);
     cursor: wait;
     opacity: 0.7;
 }
+
+

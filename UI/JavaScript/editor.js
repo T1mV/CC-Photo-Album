@@ -27,6 +27,9 @@ const currentCaption = document.querySelector("#current-caption")
 
 const imageGallery = document.querySelector("#image-gallery");
 
+const regenerateImageTitleCheckbox = document.querySelector("#regenerate-image-title");
+const regenerateImageCaptionCheckbox = document.querySelector("#regenerate-image-caption");
+
 const selectableElements = [
     ".small-image",
     ".main-image",
@@ -38,9 +41,10 @@ let isEditing = false;
 let selectedElement = null;
 let selectedGalleryPhoto = null;
 let originalSelectedPhoto = null;
+
 let allUploadedImages = [];
 let currentAlbumImages = [];
-
+let currentThemeImages = [];
 
 editButton.addEventListener("click", function() {
 
@@ -141,35 +145,7 @@ async function openEditor(element) {
                 imageGallery.textContent = "No uploaded images found.";
 
             } else {
-
-                allUploadedImages.forEach(photo => {
-
-                    const card = document.createElement("button");
-                    card.type = "button";
-                    card.className = "image-gallery-item";
-                    card.dataset.imageId = photo.id;
-
-                    const image = document.createElement("img");
-                    image.src = URL.createObjectURL(photo.blob);
-                    image.alt = photo.filename;
-
-                    const filename = document.createElement("span");
-                    filename.textContent = photo.filename;
-                    filename.title = photo.filename;
-
-                    const usedLabel = document.createElement("span");
-                    usedLabel.className = "image-used-label";
-                    usedLabel.textContent = "In album";
-
-                    const isUsed = currentAlbumImages.some(albumImage => isSamePhoto(albumImage, photo));
-
-                    if (isUsed) {card.appendChild(usedLabel)};
-
-                    card.appendChild(image);
-                    card.appendChild(filename);
-
-                    imageGallery.appendChild(card);
-                });
+                renderImageGallery();
             }
 
         } catch (error) {
@@ -251,6 +227,61 @@ async function regenerateText(textType, button) {
 
 
 
+async function generateReplacementText(photo, textType) {
+
+    const formData = new FormData();
+
+    formData.append("image", photo.blob, photo.filename);
+    formData.append("text_type", textType);
+
+    const response = await fetch(
+        "http://127.0.0.1:8000/regenerate-text",
+        {
+            method: "POST",
+            body: formData
+        }
+    );
+
+    const result = await response.json();
+
+    return result.text;
+}
+
+
+
+function updateAlbumText(imageIndex, photo) {
+
+    let textContainer;
+
+    if (imageIndex === 3) {
+        textContainer = document.querySelector(".main-description");
+    } else {
+        const smallCards = document.querySelectorAll(".small-image-card");
+        textContainer = smallCards[imageIndex].querySelector(".small-image-caption");
+    }
+
+    const title = textContainer.querySelector("h3, h2");
+    const caption = textContainer.querySelector("p");
+
+    title.textContent = photo.title;
+    caption.textContent = photo.caption;
+}
+
+
+
+async function prepareReplacementText(photo) {
+
+    const generatedText = {};
+
+    if (regenerateImageTitleCheckbox.checked) {generatedText.title = await generateReplacementText(photo, "title")};
+    if (regenerateImageCaptionCheckbox.checked) {generatedText.caption = await generateReplacementText(photo, "caption")};
+
+    return generatedText;
+}
+
+
+
+
 saveButton.addEventListener("click", async function() {
 
     if (!selectedElement) return;
@@ -278,12 +309,30 @@ saveButton.addEventListener("click", async function() {
             saveButton.disabled = true;
             saveButton.textContent = "Saving...";
 
-            await replaceAlbumImage(selectedGalleryPhoto);
+            const imageIndex = getSelectedImageIndex();
+            const generatedText = await prepareReplacementText(selectedGalleryPhoto);
+
+            await replaceAlbumImage(selectedGalleryPhoto, generatedText);
 
             selectedElement.src = URL.createObjectURL(selectedGalleryPhoto.blob);
             selectedElement.alt = selectedGalleryPhoto.filename;
 
+            if (selectedElement.matches(".main-image")) {
+                const replacementImage = new Image();
+
+                replacementImage.onload = () => {
+                    selectedElement.dataset.orientation =
+                        replacementImage.naturalWidth >= replacementImage.naturalHeight
+                            ? "landscape"
+                            : "portrait";
+                };
+
+                replacementImage.src = selectedElement.src;
+            }
+
+            updateAlbumText(imageIndex, currentAlbumImages[imageIndex]);
             updateGallery();
+
         } catch (error) {
 
             console.error("Could not save changes:", error);
@@ -376,6 +425,7 @@ async function loadAllUploadedImages() {
 
     allUploadedImages = album?.allImages || [];
     currentAlbumImages = album?.images || [];
+    currentThemeImages= album?.themePhotos?.[album?.selectedTheme] || [];
 }
 
 
@@ -383,10 +433,13 @@ imageGallery.addEventListener("click", function(event) {
 
     const clickedImage = event.target.closest(".image-gallery-item");
 
-    if (!clickedImage || !selectedElement) return;
+    if (!clickedImage || !selectedElement || clickedImage.disabled) return;
 
-    const photo = allUploadedImages.find(image => image.id === clickedImage.dataset.imageId);
-
+    const photo =
+        currentAlbumImages.find(image => image.id === clickedImage.dataset.imageId) ||
+        currentThemeImages.find(image => image.id === clickedImage.dataset.imageId) ||
+        allUploadedImages.find(image => image.id === clickedImage.dataset.imageId);    
+        
     if (!photo) return;
 
     const albumIndex = currentAlbumImages.findIndex(albumImage => isSamePhoto(albumImage, photo));
@@ -408,7 +461,7 @@ imageGallery.addEventListener("click", function(event) {
 
         editorHeading.textContent = "Edit image";
 
-        updateGallery();
+        // updateGallery();
 
         return;
     }
@@ -464,7 +517,7 @@ function getSelectedImageIndex() {
 
 
 
-async function replaceAlbumImage(photo) {
+async function replaceAlbumImage(photo, generatedText = {}) {
 
     const database = await new Promise((resolve, reject) => {
 
@@ -508,7 +561,13 @@ async function replaceAlbumImage(photo) {
 
             const currentImage = album.images[imageIndex];
 
-            album.images[imageIndex] = {...currentImage, id: photo.id, filename: photo.filename, blob: photo.blob};
+            album.images[imageIndex] = {
+                ...currentImage, 
+                id: photo.id, 
+                filename: photo.filename, 
+                blob: photo.blob,
+                ...generatedText
+            };
             currentAlbumImages[imageIndex] = album.images[imageIndex];
             store.put(album);
         };
@@ -520,28 +579,177 @@ async function replaceAlbumImage(photo) {
     });
 }
 
+
+
+async function regenerateAlbumImage(button) {
+
+    const originalButtonText = button.textContent;
+
+    try {
+
+        button.disabled = true;
+        button.textContent = "Selecting image...";
+
+        await loadAllUploadedImages();
+
+        const imageIndex = getSelectedImageIndex();
+        const availablePhotos = currentThemeImages.filter(photo => !currentAlbumImages.some(albumPhoto => isSamePhoto(albumPhoto, photo)));
+
+        if (availablePhotos.length === 0) {
+            editorHeading.textContent = "No other photos available in this theme.";
+            return;
+        }
+
+        const randomIndex = Math.floor(Math.random() * availablePhotos.length);
+        const replacementPhoto = availablePhotos[randomIndex];
+        const generatedText = await prepareReplacementText(replacementPhoto)
+
+        await replaceAlbumImage(replacementPhoto, generatedText);
+
+        selectedElement.src = URL.createObjectURL(replacementPhoto.blob);
+        selectedElement.alt = replacementPhoto.filename;
+
+        if (selectedElement.matches(".main-image")) {
+            const replacementImage = new Image();
+
+            replacementImage.onload = () => {
+                selectedElement.dataset.orientation =
+                    replacementImage.naturalWidth >= replacementImage.naturalHeight
+                        ? "landscape"
+                        : "portrait";
+            };
+
+            replacementImage.src = selectedElement.src;
+        }
+
+        updateAlbumText(imageIndex, currentAlbumImages[imageIndex]);
+
+        originalSelectedPhoto = currentAlbumImages[imageIndex];
+        selectedGalleryPhoto = null;
+
+        renderImageGallery();
+
+    } catch (error) {
+        console.error("could not regenerate image:", error);
+        editorHeading.textContent = "could not replace image";
+
+    } finally {
+        button.disabled = false;
+        button.textContent = originalButtonText;
+    }
+}
+
+
+
 function updateGallery() {
+    renderImageGallery();
+}
 
-    document.querySelectorAll(".image-gallery-item").forEach(card => {
 
-        const photo = allUploadedImages.find(image => image.id === card.dataset.imageId);
 
-        if (!photo) return;
+function renderImageGallery() {
 
-        const isUsed = currentAlbumImages.some(albumImage => isSamePhoto(albumImage, photo));
-        const existingLabel = card.querySelector(".image-used-label");
+    imageGallery.innerHTML = "";
 
-        if (isUsed && !existingLabel) {
+    const albumIds = new Set(currentAlbumImages.map(photo => photo.id));
+    const themeIds = new Set(currentThemeImages.map(photo => photo.id));
+    const availableThemePhotos = currentThemeImages.filter(photo => !albumIds.has(photo.id));
+    const otherPhotos = allUploadedImages.filter(photo => !themeIds.has(photo.id) && !albumIds.has(photo.id));
 
-            const label = document.createElement("span");
-            label.className = "image-used-label";
-            label.textContent = "In album";
+    createGallerySection("Currently in album", currentAlbumImages, true);
+    createGallerySection("Current theme", availableThemePhotos, true);
+    createGallerySection("Other photos", otherPhotos, false);
+}
 
-            card.insertBefore(label, card.querySelector("img"));
 
-        } else if (!isUsed && existingLabel) {existingLabel.remove()};
+function createGallerySection(title, photos, selectable) {
 
-        card.disabled = false;
-        card.title = "";
-    });
+    const section = document.createElement("div");
+    section.className = "image-gallery-section";
+
+    const heading = document.createElement("h4");
+    heading.className = "image-gallery-section-title";
+    heading.textContent = title;
+
+    const photoContainer = document.createElement("div");
+    photoContainer.className = "image-gallery-section-items";
+
+    section.appendChild(heading);
+    section.appendChild(photoContainer);
+
+    if (photos.length === 0) {
+
+        const emptyMessage = document.createElement("p");
+        emptyMessage.textContent = "No other photos in this theme.";
+
+        photoContainer.appendChild(emptyMessage);
+
+    } else {
+
+        photos.forEach(photo => {
+
+            const card = document.createElement("button");
+
+            card.type = "button";
+            card.className = "image-gallery-item";
+            card.dataset.imageId = photo.id;
+            card.disabled = !selectable;
+
+            const selectedImageIndex = getSelectedImageIndex();
+            const selectedAlbumPhoto = selectedImageIndex >= 0
+                ? currentAlbumImages[selectedImageIndex]
+                : null;
+            const isSelected = selectedGalleryPhoto
+                ? isSamePhoto(selectedGalleryPhoto, photo)
+                : selectedAlbumPhoto && isSamePhoto(selectedAlbumPhoto, photo);
+
+            if (isSelected) {card.classList.add("selected")};
+   
+
+            const image = document.createElement("img");
+            image.src = URL.createObjectURL(photo.blob);
+            image.alt = photo.filename;
+
+            const filename = document.createElement("span");
+            filename.textContent = photo.filename;
+            filename.title = photo.filename;
+
+            card.appendChild(image);
+            card.appendChild(filename);
+
+            if (albumIdsContain(photo.id)) {
+
+                const usedLabel = document.createElement("span");
+                usedLabel.className = "image-used-label";
+                usedLabel.textContent = "In album";
+
+                card.insertBefore(usedLabel, image);
+            }
+
+            photoContainer.appendChild(card);
+        });
+    }
+
+        if (title === "Currently in album") {
+
+        const regenerateImageButton = document.createElement("button");
+
+        regenerateImageButton.type = "button";
+        regenerateImageButton.className = regenerateTitleButton.className;
+        regenerateImageButton.textContent = "Reselect image";
+
+        const availablePhotos = currentThemeImages.filter(photo => !currentAlbumImages.some(albumPhoto => isSamePhoto(albumPhoto, photo)));
+
+        regenerateImageButton.disabled = availablePhotos.length === 0;
+        regenerateImageButton.addEventListener("click", function() {regenerateAlbumImage(regenerateImageButton)});
+
+        section.appendChild(regenerateImageButton);
+    }
+
+    imageGallery.appendChild(section);
+}
+
+
+function albumIdsContain(photoId) {
+    return currentAlbumImages.some(photo => photo.id === photoId);
 }

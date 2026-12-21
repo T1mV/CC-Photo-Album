@@ -148,11 +148,27 @@
         </div>
 
         <div id="image-editor" hidden>
+
             <p class="image-editor-instructions">
                 Select an image to use in your album:
             </p>
 
+            <div class="image-text-options">
+
+                <label>
+                    <input type="checkbox" id="regenerate-image-title">
+                    Regenerate title when replacing image
+                </label>
+
+                <label>
+                    <input type="checkbox" id="regenerate-image-caption">
+                    Regenerate caption when replacing image
+                </label>
+
+            </div>
+
             <div id="image-gallery" class="image-gallery"></div>
+
         </div>
 
         <div id="caption-editor" hidden>
@@ -167,7 +183,7 @@
                 <span id="title-counter">0 / 50</span>
             </div>
 
-            <button type="button" id="regenerate-title">
+            <button type="button" id="regenerate-title" class="regenerate-button">
                 Regenerate title
             </button>
 
@@ -181,14 +197,13 @@
                 <span id="caption-counter">0 / 250</span>
             </div>
 
-            <button type="button" id="regenerate-caption">
+            <button type="button" id="regenerate-caption" class="regenerate-button">
                 Regenerate caption
             </button>
 
         </div>
 
     </section>
-
 
     </div>
 
