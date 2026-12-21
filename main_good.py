@@ -3,7 +3,7 @@ from pathlib import Path
 from functions import process_images, select_best_photos
 
 quality = 100.0
-input_folder = "/home/zuzia/Desktop/studia/year2/creativity/photo_book/photos"
+input_folder = "/home/zuzia/Desktop/studia/year2/creativity/photo_book/Photos-1-001"
 output_folder = "/home/zuzia/Desktop/studia/year2/creativity/photo_book/output"
 
 with tempfile.TemporaryDirectory() as temp_folder:

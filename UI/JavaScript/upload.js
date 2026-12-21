@@ -208,7 +208,7 @@ function openAlbumDatabase() {
 
     return new Promise((resolve, reject) => {
 
-        const request = indexedDB.open("PhotoAlbumDB", 1);
+        const request = indexedDB.open("PhotoAlbumDB", 2);
 
         request.onupgradeneeded = (event) => {
 
