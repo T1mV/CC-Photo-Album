@@ -14,6 +14,10 @@
     <script src="../JavaScript/album.js" defer></script>
     <script src="../JavaScript/editor.js" defer></script>
 
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
+    <script src="../JavaScript/export.js" defer></script>
+
 </head>
 
 <body>
@@ -21,8 +25,36 @@
     <div class="app-container">
 
         <header class="header">
-            <h1>My Photo Album</h1>
-            <p>A collection of memories</p>
+
+            <div class="header-title">
+                <h1>My Photo Album</h1>
+                <p>A collection of memories</p>
+            </div>
+
+            <section class="album-actions">
+
+                <button id="edit-album" aria-pressed="false">
+                    Edit album
+                </button>
+
+                <div class="export-actions">
+
+                    <label for="export-format">Export as:</label>
+
+                    <select id="export-format">
+                        <option value="pdf">1-page PDF</option>
+                        <option value="pdf-two-page">2-page PDF</option>
+                        <option value="jpg">JPG</option>
+                    </select>
+
+                    <button id="export-album">
+                        Export album
+                    </button>
+
+                </div>
+
+            </section>
+
         </header>
 
         <main class="album-container">
@@ -130,22 +162,18 @@
                 <option value="cluster_3">Cluster 4</option>
             </select>
 
-            <button id="edit-album" aria-pressed="false">
-                Edit album
-            </button>
-
         </section>
 
 
     <!-- manual edditing -->
     <section id="element-editor" class="element-editor" hidden>
 
-        <h2 id="editor-heading">Edit element</h2>
-
         <div class="editor-buttons">
             <button id="save-edit">Save changes</button>
             <button id="cancel-edit">Cancel</button>
         </div>
+
+        <h2 id="editor-heading">Edit element</h2>
 
         <div id="image-editor" hidden>
 

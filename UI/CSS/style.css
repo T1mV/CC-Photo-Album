@@ -32,19 +32,20 @@ HEADER
 ========================================= */
 
 .header {
+    position: relative;
     text-align: center;
     margin-bottom: 12px;
     flex-shrink: 0;
 }
 
-.header h1 {
+.header-title h1 {
     font-size: 28px;
     font-weight: normal;
     letter-spacing: 1px;
     margin-bottom: 3px;
 }
 
-.header p {
+.header-title p {
     font-size: 13px;
     color: #806f5b;
     font-style: italic;
@@ -285,9 +286,28 @@ RESPONSIVENESS
         min-height: 300px;
     }
 
+    .album-actions {
+        flex-wrap: wrap;
+    }
+
+    .header {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .album-actions {
+        position: static;
+        pointer-events: auto;
+    }
+
+    .export-actions {
+        flex-wrap: wrap;
+    }
+
     .app-container.editor-open {
-    display: flex;
-}
+        display: flex;
+    }
 }
 
 
@@ -305,15 +325,83 @@ RESPONSIVENESS
         gap: 8px;
     }
 
+    .album-actions {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .export-actions {
+        flex-wrap: wrap;
+    }
+
+    #edit-album,
+    #export-album {
+        width: 100%;
+    }
+}
+
+
+/* export */
+
+.album-actions {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    pointer-events: none;
+}
+
+.album-actions button,
+.album-actions select {
+    font-family: inherit;
+    font-size: 13px;
+    padding: 7px 14px;
+    border: 1px solid var(--accent);
+    border-radius: 3px;
+    background: var(--controls);
+    color: var(--text);
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+    pointer-events: auto;
+}
+
+.album-actions button:hover {
+    background: var(--border);
+}
+
+#edit-album.editing {
+    background: var(--accent);
+    color: white;
+}
+
+.export-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    pointer-events: auto;
+}
+
+.export-actions label {
+    font-size: 13px;
+    color: var(--text);
+}
+
+.export-actions select {
+    cursor: pointer;
+}
+
+#export-album:disabled {
+    opacity: 0.6;
+    cursor: wait;
 }
 
 
 
-
-
-/* =========================================
-DYNAMIC THEME COLOURS
-========================================= */
 
 /* Main background */
 
@@ -491,13 +579,7 @@ EDIT MODE
 
 #editor-heading {
     text-align: center;
-}
-
-.editor-buttons {
-    display: flex;
-    justify-content: center;
-    gap: 12px;
-    padding-bottom: 6px;
+    margin-bottom: 15px;
 }
 
 /* manual editing */
@@ -538,23 +620,40 @@ EDIT MODE
     resize: vertical;
 }
 
+
+
 .editor-buttons {
+    position: sticky;
+    top: -12px;
+    z-index: 20;
     display: flex;
+    justify-content: center;
     gap: 10px;
-    margin-top: 15px;
+    padding: 12px 0;
+    margin: -12px 0 15px;
+    background: var(--right-page);
+    border-bottom: 1px solid var(--border);
 }
 
 .editor-buttons button {
-    padding: 8px 16px;
+    flex: 1;
+    padding: 8px 12px;
     border: 1px solid var(--accent);
     border-radius: 3px;
     background: var(--controls);
     color: var(--text);
     font-family: inherit;
+    font-size: 13px;
     cursor: pointer;
 }
 
+.editor-buttons button:hover {
+    background: var(--border);
+}
+
+
 /* side panel */
+
 .app-container.editor-open {
     display: grid;
     grid-template-columns: minmax(200px, 0.8fr) minmax(0, 2.2fr);
@@ -580,10 +679,11 @@ EDIT MODE
 
 .app-container.editor-open .element-editor {
     grid-column: 1;
-    grid-row: 1 / 4;
+    grid-row: 2 / 4;
     margin-top: 0;
     padding-top: 12px;
     align-self: stretch;
+    min-height: 0;
     overflow-y: auto;
 }
 
