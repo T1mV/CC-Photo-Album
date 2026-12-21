@@ -9,8 +9,8 @@ import tempfile
 import uuid
 
 from pathlib import Path
-from LLM_connection import caption_images
-from functions import process_images, select_best_photos
+from Backend.LLM_connection import caption_images
+from Backend.functions import process_images, select_best_photos
 
 
 PROJECT_DIR = Path(__file__).resolve().parent.parent
@@ -72,7 +72,7 @@ def analyse_photos(uploaded_images):
 
             original_images[safe_filename] = {"filename": filename, "id": photo_id}
 
-        # Run the same quality and duplicate filters used by main_good.py.
+        # Run the quality and duplicate filters.
         # The filtering helpers currently decode JPEG/PNG files; preserve other
         # formats accepted by the selection pipeline without filtering them.
         quality_dir = work_dir / "quality_filtered"

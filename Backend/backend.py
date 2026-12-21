@@ -1,12 +1,9 @@
-
-import base64
 import tempfile
 from pathlib import Path
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-# from Backend.selection_adapter import select_four_images
 from Backend.selection_adapter import analyse_photos, create_album_from_theme
-from LLM_connection import regenerate_text
+from Backend.LLM_connection import regenerate_text
 
 
 app = FastAPI(title="Photo Album Backend")
