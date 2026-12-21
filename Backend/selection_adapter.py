@@ -10,6 +10,7 @@ import uuid
 
 from pathlib import Path
 from LLM_connection import caption_images
+from functions import process_images, select_best_photos
 
 
 PROJECT_DIR = Path(__file__).resolve().parent.parent
@@ -71,6 +72,37 @@ def analyse_photos(uploaded_images):
 
             original_images[safe_filename] = {"filename": filename, "id": photo_id}
 
+        # Run the same quality and duplicate filters used by main_good.py.
+        # The filtering helpers currently decode JPEG/PNG files; preserve other
+        # formats accepted by the selection pipeline without filtering them.
+        quality_dir = work_dir / "quality_filtered"
+        selected_dir = work_dir / "selected"
+        quality_dir.mkdir()
+        selected_dir.mkdir()
+        process_images(image_dir, 100.0, quality_dir)
+
+        filterable_extensions = {".jpg", ".jpeg", ".png"}
+        for path in image_dir.iterdir():
+            if path.is_file() and path.suffix.lower() not in filterable_extensions:
+                shutil.copy2(path, quality_dir / path.name)
+
+        select_best_photos(quality_dir, selected_dir)
+        original_images = {
+            filename: metadata
+            for filename, metadata in original_images.items()
+            if (selected_dir / filename).is_file()
+        }
+
+        shutil.rmtree(image_dir)
+        image_dir.mkdir()
+        for filename in original_images:
+            shutil.copy2(selected_dir / filename, image_dir / filename)
+
+        if len(original_images) < 4:
+            raise ValueError(
+                "Fewer than four photos remain after removing blurry, screenshot, and duplicate images."
+            )
+
         _run_script(SELECTION_SCRIPT, work_dir, "clip")
 
         output_json = work_dir / "output" / "selection_clip.json"
@@ -130,7 +162,7 @@ def analyse_photos(uploaded_images):
             "type": "general",
             "title": "A little bit of everything",
             "description": ("A balanced selection featuring one representative photo from each of the four photo clusters."),
-            "available": True,
+            "available": len(general_candidates) >= 4,
             "preview_filenames": [candidate["filename"] for candidate in general_candidates]
         })
 
