@@ -111,7 +111,7 @@ def process_images(folder_path, quality_threshold, save_folder_path):
 #? Functions to deal with duplicate images
 #*---------------------------------------------------------------------------------
 
-MODEL_DIR = Path("/home/zuzia/Desktop/studia/year2/creativity/photo_book/CC-Photo-Album")
+MODEL_DIR = Path(__file__).resolve().parent
 YUNET_MODEL_PATH = MODEL_DIR / "face_detection_yunet.onnx"
 LANDMARKER_MODEL_PATH = MODEL_DIR / "face_landmarker.task"
 LANDMARKER_MODEL_URL = (
