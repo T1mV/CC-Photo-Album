@@ -324,8 +324,12 @@ RESPONSIVENES
 
 .theme-options {
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 16px;
+}
+
+.theme-option:first-child {
+    grid-column: 1 / -1;
 }
 
 .theme-option {
@@ -385,4 +389,61 @@ RESPONSIVENES
     .theme-options {
         grid-template-columns: 1fr;
     }
+}
+
+
+
+/* progress bar */
+
+
+.progress-container {
+    margin: 25px 0;
+    padding: 20px;
+    background: #f7f1e5;
+    border: 1px solid #d8cdbb;
+    border-radius: 4px;
+}
+
+.progress-container[hidden] {
+    display: none;
+}
+
+.progress-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+    color: #514638;
+    font-size: 14px;
+}
+
+#progress-percentage {
+    color: #92785b;
+    font-size: 13px;
+    font-weight: bold;
+    font-variant-numeric: tabular-nums;
+}
+
+.progress-track {
+    width: 100%;
+    height: 12px;
+    overflow: hidden;
+    background: #e3d9c9;
+    border-radius: 10px;
+}
+
+.progress-bar {
+    width: 0%;
+    height: 100%;
+    background: #92785b;
+    border-radius: 10px;
+    transition: width 0.4s ease;
+}
+
+#progress-text {
+    margin-top: 12px;
+    color: #806f5b;
+    font-size: 13px;
+    line-height: 1.5;
+    text-align: center;
 }

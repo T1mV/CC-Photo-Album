@@ -14,6 +14,12 @@ const statusMessage = document.getElementById("status-message");
 const themeSelection = document.getElementById("theme-selection");
 const themeOptionsContainer = document.getElementById("theme-options");
 
+const progressContainer = document.getElementById("progress-container");
+const progressBar = document.getElementById("progress-bar");
+const progressPercentage = document.getElementById("progress-percentage");
+const progressText = document.getElementById("progress-text");
+const progressLabel = document.getElementById("progress-label");
+
 let selectionReady = false;
 let selectionSessionId = null;
 let selectedThemeId = null;
@@ -149,6 +155,21 @@ createAlbumButton.addEventListener("click", async () => {
 // #### analyse photos ##############
 // ###########################
 
+
+function updateProgress(percentage, message) {
+
+    const safePercentage = Math.max(0, Math.min(100, percentage));
+
+    progressBar.style.width = `${safePercentage}%`;
+    progressPercentage.textContent = `${Math.round(safePercentage)}%`;
+    progressText.textContent = message;
+}
+
+function wait(seconds) {
+    return new Promise(resolve => setTimeout(resolve, seconds))
+}
+
+
 async function analyseUploadedPhotos() {
 
     if (selectedPhotos.length < 4) {
@@ -158,7 +179,16 @@ async function analyseUploadedPhotos() {
 
     createAlbumButton.disabled = true;
     createAlbumButton.textContent = "Selecting photos...";
-    statusMessage.textContent = "Uploading photos and selecting the best. This may take a while...";
+
+    browseButton.disabled = true;
+    folderButton.disabled = true;
+    statusMessage.textContent = "";
+
+    progressContainer.hidden = false;
+    progressLabel.textContent = "Analysing your photos";
+
+    updateProgress(0, "Uploading your photos...");    
+
 
     try {
 
@@ -177,31 +207,54 @@ async function analyseUploadedPhotos() {
             }
         );
 
-        const result = await response.json();
+        const startResult = await response.json();
+        const taskId = startResult.task_id
 
-        if (!response.ok) {throw new Error(result.detail || "Photo analysis failed.")};
+        if (!response.ok) {throw new Error(startResult.detail || "Photo analysis did not start")};
+
+
+        let result = null;
+        let processing = true;
+
+        while (processing) {
+
+            await wait(500);
+
+            const progressResponse = await fetch(`http://127.0.0.1:8000/task-progress/${taskId}`);           
+            const progressResult = await progressResponse.json();
+
+            updateProgress(progressResult.percentage, progressResult.message);
+
+            if (progressResult.status === "completed") {
+                result = progressResult.result;
+                processing = false;
+            } else if (progressResult.status === "failed") {
+                throw new Error(progressResult.error || "photo analysis failed");
+            }
+        }
+
 
         selectionSessionId = result.session_id;
-
-        browseButton.disabled = true;
-        folderButton.disabled = true;
-        
         availableThemes = result.theme_options;
+
         renderThemeOptions(availableThemes);
+
         themeSelection.hidden = false;
+        progressContainer.hidden = true;
 
         createAlbumButton.textContent = "Choose a photo theme";
         createAlbumButton.disabled = true;
 
-        statusMessage.textContent = "Your photos have been analysed, choose on the the themes below";
+        statusMessage.textContent = "Your photos have been analysed, choose one of the themes below";
         photoCount.textContent = `${selectedPhotos.length} photots analysed`;
 
     } catch (error) {
-
         console.error("Photo selection error:", error);
         statusMessage.textContent = `Error: ${error.message}`;
         createAlbumButton.textContent = "Try again";
         createAlbumButton.disabled = false;
+        browseButton.disabled = false;
+        folderButton.disabled = false;
     }
 }
 
@@ -220,6 +273,7 @@ function renderThemeOptions(themeoptions) {
         card.type = "button";
         card.className = "theme-option";
 
+        // if (theme.id === "general") {card.classList.add("general-theme")};
         if (!theme.available) {
             card.disabled = true;
             card.classList.add("unavailable");
@@ -281,7 +335,11 @@ async function createAlbum() {
 
     createAlbumButton.disabled = true;
     createAlbumButton.textContent = "Creating your album...";
-    statusMessage.textContent ="Selecting your photos and generating their titles and captions...";
+    statusMessage.textContent = "";
+
+    progressContainer.hidden = false;
+    progressLabel.textContent = "Creating your photo album";
+    updateProgress(0, "Preparing your album...");
 
     try {
 
@@ -298,12 +356,35 @@ async function createAlbum() {
             }
         );
 
-        const result = await response.json();
+        const startResult = await response.json();
+        if (!response.ok) {throw new Error(startResult.detail || "Album creation failed.")};
 
-        if (!response.ok) {throw new Error(result.detail || "Album creation failed.")};
+        const taskId = startResult.task_id;
+        if (!taskId) {throw new Error("The backend did not return a task ID.")};
+
+        let result = null;
+        let processing = true;
+
+        while (processing) {
+
+            await wait(500);
+
+            const progressResponse = await fetch(`http://127.0.0.1:8000/task-progress/${taskId}`);
+            const progressResult = await progressResponse.json();
+
+            updateProgress(progressResult.percentage, progressResult.message);
+
+            if (progressResult.status === "completed") {
+                result = progressResult.result;
+                processing = false;
+            } else if (progressResult.status === "failed") {
+                throw new Error(progressResult.error || "album creation failed");
+            }
+        }
+
+
 
         const imageCache = new Map();
-
         const themes = {};
 
         Object.entries(result.themes).forEach(([themeId, images]) => {
@@ -365,6 +446,8 @@ async function createAlbum() {
 
         selectionReady = true;
 
+        updateProgress(100, "Your photo album is ready!");
+
         previewGrid.innerHTML = `
             <div class="empty-message">
                 Your album is ready! Continue to see your four selected photos.
@@ -372,6 +455,8 @@ async function createAlbum() {
         `;
 
         themeSelection.hidden = true;
+        progressContainer.hidden = true;
+    
         photoCount.textContent = "4 photos selected";
         createAlbumButton.textContent = "Take me to the photo album";
         createAlbumButton.disabled = false;
@@ -379,6 +464,7 @@ async function createAlbum() {
 
     } catch (error) {
         console.error("Album creation error:", error);
+        progressContainer.hidden = true;
         statusMessage.textContent = `Error: ${error.message}`;
         createAlbumButton.textContent = "Try again";
         createAlbumButton.disabled = false;

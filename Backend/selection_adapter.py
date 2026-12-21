@@ -16,16 +16,27 @@ PROJECT_DIR = Path(__file__).resolve().parent.parent
 SELECTION_DIR = PROJECT_DIR / "Selection"
 SELECTION_SCRIPT = SELECTION_DIR / "4_main.py"
 THEME_SCRIPT = SELECTION_DIR / "5_theme_generator.py"
-SUPPORTED_EXTENSIONS = {
-    ".jpg",
-    ".jpeg",
-    ".png",
-    ".webp",
-    ".heic",
-    ".heif",
-}
-
+SUPPORTED_EXTENSIONS = {".jpg", ".jpeg", ".png"}
 SELECTION_SESSIONS = {}
+
+
+def update_progress(progress_file, percentage, message):
+    if not progress_file:
+        return
+
+    progress = {"percentage": percentage, "message": message}
+
+    with open(progress_file, "w", encoding="utf-8") as file:
+        json.dump(progress, file)
+
+
+def read_progress(progress_file):
+    try:
+        with open(progress_file, "r", encoding="utf-8") as file:
+            return json.load(file)
+    except (FileNotFoundError, json.JSONDecodeError):
+        return {"percentage": 0, "message": "Preparing your photos..."}
+
 
 def _run_script(script_path, work_dir, *arguments):
 
@@ -45,11 +56,13 @@ def _run_script(script_path, work_dir, *arguments):
 
 
 
-def analyse_photos(uploaded_images):
+def analyse_photos(uploaded_images, progress_file=None):
 
     work_dir = Path(tempfile.mkdtemp(prefix="photo_album_"))
 
     try:
+
+        update_progress(progress_file, 2, "Preparing your uploaded photos...")
 
         image_dir = work_dir / "images"
         image_dir.mkdir()
@@ -71,14 +84,18 @@ def analyse_photos(uploaded_images):
 
             original_images[safe_filename] = {"filename": filename, "id": photo_id}
 
-        _run_script(SELECTION_SCRIPT, work_dir, "clip")
+        _run_script(SELECTION_SCRIPT, work_dir, "clip", str(progress_file) if progress_file else "")
 
         output_json = work_dir / "output" / "selection_clip.json"
+
+        update_progress(progress_file, 65, "Generating descriptions for your photo themes...")
 
         try:
             _run_script(THEME_SCRIPT, work_dir, str(output_json))
         except Exception as error:
             print(f"Theme generation failed. Using fallback themes: {error}")
+
+        update_progress(progress_file, 85, "Preparing your available photo themes...")
 
         with open(output_json, "r", encoding="utf-8") as file:
             selection_data = json.load(file)
@@ -145,6 +162,8 @@ def analyse_photos(uploaded_images):
             "general_candidates": general_candidates,
         }
 
+        update_progress(progress_file, 100, "Your photo themes are ready!")
+
         return {"session_id": session_id, "theme_options": theme_options}
 
     except Exception:
@@ -154,7 +173,9 @@ def analyse_photos(uploaded_images):
 
 
 
-def create_album_from_theme(session_id, theme_id):
+def create_album_from_theme(session_id, theme_id, progress_file=None):
+
+    update_progress(progress_file, 2, "Preparing your photo album...")
 
     session = SELECTION_SESSIONS.get(session_id)
 
@@ -171,6 +192,8 @@ def create_album_from_theme(session_id, theme_id):
 
     if not selected_theme or not selected_theme["available"]:
         raise ValueError("The selected theme is not available.")
+
+    update_progress(progress_file, 5, "Organising your photos into themes...")
 
     theme_candidates = {}
     theme_photos = {}
@@ -216,35 +239,45 @@ def create_album_from_theme(session_id, theme_id):
         else:
             theme_candidates[theme["id"]] = []
 
-    theme_photo_cache = {}
+    update_progress(progress_file, 15, "Preparing your theme photo collections...")
+
+    unique_theme_photos = {}
 
     for photos in theme_photos.values():
-
         for photo in photos:
-
             filename = photo["safe_filename"]
 
-            if filename in theme_photo_cache:
-                continue
+            if filename not in unique_theme_photos:
+                unique_theme_photos[filename] = photo
 
-            original_path = work_dir / "images" / filename
+    total_theme_photos = len(unique_theme_photos)    
 
-            with open(original_path, "rb") as image_file:
-                image_bytes = image_file.read()
+    theme_photo_cache = {}
 
-            media_type, _ = mimetypes.guess_type(original_path.name)
+    for index, (filename, photo) in enumerate(unique_theme_photos.items(), start=1):
 
-            theme_photo_cache[filename] = {
-                "id": photo["id"],
-                "filename": photo["filename"],
-                "media_type": media_type or "application/octet-stream",
-                "data": base64.b64encode(image_bytes).decode("ascii")
-            }
+        original_path = work_dir / "images" / filename
+
+        with open(original_path, "rb") as image_file:
+            image_bytes = image_file.read()
+
+        media_type, _ = mimetypes.guess_type(original_path.name)
+
+        theme_photo_cache[filename] = {
+            "id": photo["id"],
+            "filename": photo["filename"],
+            "media_type": media_type or "application/octet-stream",
+            "data": base64.b64encode(image_bytes).decode("ascii")
+        }
+
+        if total_theme_photos > 0:
+            percentage = 15 + (20 * index / total_theme_photos)
+            update_progress(progress_file, percentage, f"Preparing theme photos ({index}/{total_theme_photos})...")
 
     for current_theme_id, photos in theme_photos.items():
         theme_photos[current_theme_id] = [theme_photo_cache[photo["safe_filename"]] for photo in photos]
         
-    image_cache = {}
+    unique_candidates = {}
 
     for candidates in theme_candidates.values():
 
@@ -252,27 +285,41 @@ def create_album_from_theme(session_id, theme_id):
 
             filename = candidate["filename"]
 
-            if filename in image_cache:
-                continue
+            if filename not in unique_candidates:
+                unique_candidates[filename] = candidate
 
-            original_image = original_images[filename]
-            original_path = work_dir / "images" / filename
+    total_candidates = len(unique_candidates)
 
-            with open(original_path, "rb") as image_file:
-                image_bytes = image_file.read()
+    image_cache = {}
 
-            media_type, _ = mimetypes.guess_type(original_path.name)
+    update_progress(progress_file, 35, f"Generating titles and captions for {total_candidates} photos...")
 
-            generated_text = caption_images([str(original_path)]).get(original_path.name, {})
+    for index, (filename, candidate) in enumerate(unique_candidates.items(), start=1):
 
-            image_cache[filename] = {
-                "id": original_image["id"],
-                "filename": original_image["filename"],
-                "media_type": media_type or "application/octet-stream",
-                "data": base64.b64encode(image_bytes).decode("ascii"),
-                "title": generated_text.get("title", ""),
-                "caption": generated_text.get("caption", "")
-            }
+        original_image = original_images[filename]
+        original_path = work_dir / "images" / filename
+
+        with open(original_path, "rb") as image_file:
+            image_bytes = image_file.read()
+
+        media_type, _ = mimetypes.guess_type(original_path.name)
+
+        generated_text = caption_images([str(original_path)]).get(original_path.name, {})
+
+        image_cache[filename] = {
+            "id": original_image["id"],
+            "filename": original_image["filename"],
+            "media_type": media_type or "application/octet-stream",
+            "data": base64.b64encode(image_bytes).decode("ascii"),
+            "title": generated_text.get("title", ""),
+            "caption": generated_text.get("caption", "")
+        }
+
+        percentage = 35 + (55 * index / max(total_candidates, 1))
+
+        update_progress(progress_file, percentage, f"Generating titles and captions ({index}/{total_candidates})...")
+
+    update_progress(progress_file, 95, "Putting the finishing touches on your album...")
 
     all_themes = {}
 
@@ -280,6 +327,9 @@ def create_album_from_theme(session_id, theme_id):
         all_themes[current_theme_id] = [image_cache[candidate["filename"]] for candidate in candidates]
 
     shutil.rmtree(work_dir, ignore_errors=True)
+
     SELECTION_SESSIONS.pop(session_id, None)
+
+    update_progress(progress_file, 100, "Your photo album is ready!")
 
     return {"selected_theme": theme_id, "themes": all_themes, "theme_photos": theme_photos}

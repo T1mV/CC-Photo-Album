@@ -4,6 +4,17 @@ import json
 import importlib
 
 
+def update_progress(progress_file, percentage, message):
+    """Write the current selection progress to a JSON file."""
+    if not progress_file:
+        return
+
+    progress = {"percentage": percentage, "message": message}
+
+    with open(progress_file, "w", encoding="utf-8") as file:
+        json.dump(progress, file)
+
+
 def clean_photo_metadata(photo):
     """Strip raw numpy vectors so photo metadata can be serialized cleanly to JSON."""
     cleaned = {k: v for k, v in photo.items() if k != "vector"}
@@ -16,7 +27,8 @@ def run_selection_pipeline(
     lens="clip",
     image_dir="images",
     n_clusters=4,
-    max_subclusters=4
+    max_subclusters=4,
+    progress_file=None
 ):
     
     if lens == "color":
@@ -35,15 +47,19 @@ def run_selection_pipeline(
     sample_dir = f"output/samples_{lens}"
     output_json = f"output/selection_{lens}.json"
 
+    update_progress(progress_file, 5, "Preparing your photos...")
+
     # Step 1: Extract vectors and metadata
     print(f"[1/4] Extracting {lens_type} vectors from '{image_dir}'...")
     image_data = extractor.process_folder(image_dir)
+    update_progress(progress_file, 20, "Analysing the visual content of your photos...")
     if not image_data:
         raise ValueError("No valid images found to process.")
 
     # Step 2: Main clustering & save initial clusters JSON
     print(f"[2/4] Clustering {len(image_data)} images into {n_clusters} main groups...")
     clusters = clustering.cluster_images(image_data, n_clusters=n_clusters)
+    update_progress(progress_file, 35, "Grouping similar photos together...")
 
     os.makedirs(os.path.dirname(clusters_json), exist_ok=True)
     clusters_payload = {
@@ -67,12 +83,14 @@ def run_selection_pipeline(
     print(f"[3/4] Picking up to {max_subclusters} high-quality sub-cluster representatives...")
     clusters = sampler.select_subcluster_representatives(clusters, max_subclusters=max_subclusters)
     clusters = sampler.export_candidate_samples(clusters, sample_dir=sample_dir)
+    update_progress(progress_file, 45, "Selecting the best representative photos...")
 
     # Step 4: Populate default first 3 chapters & remaining Photo Pool
     print("[4/4] Building initial chapters and Photo Pool...")
     initial_selection = clusters[:3]
     chapters, used_filenames = sampler.build_initial_chapters(initial_selection)
     photo_pool = sampler.get_photo_pool(clusters, used_filenames)
+    update_progress(progress_file, 55, "Preparing your photo themes...")
 
     payload = {
         "lens_type": lens_type,
@@ -108,13 +126,16 @@ def run_selection_pipeline(
     print(f"- Theme options generated : {len(payload['theme_options'])}")
     print(f"- Chapters populated      : {len(payload['selected_chapters'])}")
     print(f"- Remaining in Photo Pool : {len(payload['photo_pool'])}")
+    update_progress(progress_file, 60, "Photo selection completed, preparing themes...")
 
 
 if __name__ == "__main__":
     selected_lens = sys.argv[1].lower() if len(sys.argv) > 1 else "clip"
+    progress_file = sys.argv[2] if len(sys.argv) > 2 else None
     run_selection_pipeline(
         lens=selected_lens,
         image_dir="images",
         n_clusters=4,
-        max_subclusters=4
+        max_subclusters=4,
+        progress_file=progress_file
     )

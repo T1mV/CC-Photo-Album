@@ -1,10 +1,15 @@
 
-import base64
+import json
 import tempfile
+import uuid
+
 from pathlib import Path
+from concurrent.futures import ThreadPoolExecutor
+from threading import Lock
+
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-# from Backend.selection_adapter import select_four_images
+
 from Backend.selection_adapter import analyse_photos, create_album_from_theme
 from LLM_connection import regenerate_text
 
@@ -18,6 +23,90 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+PROCESSING_TASKS = {}
+task_lock = Lock()
+executor = ThreadPoolExecutor(max_workers=2)
+
+
+def read_progress_file(progress_file):
+
+    try:
+        with open(progress_file, "r", encoding="utf-8") as file:
+            return json.load(file)
+
+    except (FileNotFoundError, json.JSONDecodeError):
+        return {"percentage": 0, "message": "Preparing your photos..."}
+
+
+def run_analysis_task(task_id, uploaded_images, progress_file):
+
+    try:
+        selection_result = analyse_photos(uploaded_images, progress_file=progress_file)
+        final_progress = read_progress_file(progress_file)
+
+        with task_lock:
+            PROCESSING_TASKS[task_id].update({
+                "status": "completed",
+                "percentage": 100,
+                "message": final_progress.get("message", "Your photo themes are ready!"),
+                "result": selection_result
+            })
+
+    except Exception as error:
+
+        print(f"Photo analysis error: {error}")
+
+        latest_progress = read_progress_file(progress_file)
+
+        with task_lock:
+            PROCESSING_TASKS[task_id].update({
+                "status": "failed",
+                "percentage": latest_progress.get("percentage", 0),
+                "message": "Photo analysis failed.",
+                "error": str(error)
+            })
+
+    finally:
+        progress_path = Path(progress_file)
+        if progress_path.exists():
+            progress_path.unlink()
+
+
+def run_album_task(task_id, session_id, theme_id, progress_file):
+
+    try:
+
+        album_data = create_album_from_theme(session_id, theme_id, progress_file=progress_file)
+
+        with task_lock:
+            PROCESSING_TASKS[task_id].update({
+                "status": "completed",
+                "percentage": 100,
+                "message": "Your photo album is ready!",
+                "result": album_data
+            })
+
+    except Exception as error:
+
+        print(f"Album creation error: {error}")
+
+        latest_progress = read_progress_file(progress_file)
+
+        with task_lock:
+            PROCESSING_TASKS[task_id].update({
+                "status": "failed",
+                "percentage": latest_progress.get("percentage", 0),
+                "message": "Album creation failed.",
+                "error": str(error)
+            })
+
+    finally:
+        progress_path = Path(progress_file)
+        if progress_path.exists():
+            progress_path.unlink()
+
+
 
 
 
@@ -47,13 +136,27 @@ async def analyse_uploaded_photos(files: list[UploadFile] = File(...), photo_ids
         if len(uploaded_images) < 4:
             raise HTTPException(status_code=400, detail="Please upload at least four images.")
 
-        selection_result = analyse_photos(uploaded_images)
+        task_id = str(uuid.uuid4())
 
-        return {
-            "message": "Photo analysis completed successfully!",
-            "session_id": selection_result["session_id"],
-            "theme_options": selection_result["theme_options"]
-        }
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".json", delete=False, encoding="utf-8") as progress_temp:
+
+            progress_file = progress_temp.name
+
+            json.dump({"percentage": 0, "message": "Starting photo analysis..."}, progress_temp)
+
+        with task_lock:
+            PROCESSING_TASKS[task_id] = {
+                "status": "running",
+                "percentage": 0,
+                "message": "Starting photo analysis...",
+                "result": None,
+                "error": None,
+                "progress_file": progress_file
+            }
+
+        executor.submit(run_analysis_task, task_id, uploaded_images, progress_file)
+
+        return {"task_id": task_id, "message": "Photo analysis started."}
 
     except HTTPException:
         raise
@@ -71,21 +174,55 @@ async def analyse_uploaded_photos(files: list[UploadFile] = File(...), photo_ids
 
 
 
+@app.get("/task-progress/{task_id}")
+def get_task_progress(task_id: str):
+
+    with task_lock:
+        task = PROCESSING_TASKS.get(task_id)
+        task_data = task.copy()
+
+    if task_data["status"] == "running":
+        progress = read_progress_file(task_data["progress_file"])
+        task_data["percentage"] = progress.get("percentage", 0)
+        task_data["message"] = progress.get("message", "Processing your photos...")
+
+    return {
+        "status": task_data["status"],
+        "percentage": task_data["percentage"],
+        "message": task_data["message"],
+        "result": task_data["result"],
+        "error": task_data["error"]
+    }
+
 
 @app.post("/create-album")
 async def create_album(session_id: str = Form(...), theme_id: str = Form(...)):
 
     try:
 
-        album_data = create_album_from_theme(session_id, theme_id)
+        task_id = str(uuid.uuid4())
+
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".json", delete=False, encoding="utf-8") as progress_temp:
+            progress_file = progress_temp.name
+            json.dump({"percentage": 0, "message": "Starting album creation..."}, progress_temp)
+
+        with task_lock:
+            PROCESSING_TASKS[task_id] = {
+                "status": "running",
+                "percentage": 0,
+                "message": "Starting album creation...",
+                "result": None,
+                "error": None,
+                "progress_file": progress_file
+            }
+
+        executor.submit(run_album_task, task_id, session_id, theme_id, progress_file)
 
         return {
-            "message": "Album created successfully!",
-            "selected_theme": album_data["selected_theme"],
-            "themes": album_data["themes"],
-            "theme_photos": album_data["theme_photos"]
+            "task_id": task_id,
+            "message": "Album creation started."
         }
-
+    
     except ValueError as error:
         raise HTTPException(status_code=400, detail=str(error))
 
