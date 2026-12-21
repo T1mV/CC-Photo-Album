@@ -405,7 +405,7 @@ async function loadAllUploadedImages() {
     
     const database = await new Promise((resolve, reject) => {
 
-        const request = indexedDB.open("PhotoAlbumDB", 1);
+        const request = indexedDB.open("PhotoAlbumDB", 2);
 
         request.onsuccess = () => resolve(request.result);
         request.onerror = () => reject(request.error);
@@ -521,7 +521,7 @@ async function replaceAlbumImage(photo, generatedText = {}) {
 
     const database = await new Promise((resolve, reject) => {
 
-        const request = indexedDB.open("PhotoAlbumDB", 1);
+        const request = indexedDB.open("PhotoAlbumDB", 2);
 
         request.onsuccess = () => resolve(request.result);
         request.onerror = () => reject(request.error);
