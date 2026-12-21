@@ -810,21 +810,25 @@ EDIT MODE
 .image-text-options {
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    margin-bottom: 15px;
+    gap: 10px;
+    margin-bottom: 18px;
 }
 
 .image-text-options label {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 9px;
     margin: 0;
     font-size: 13px;
     cursor: pointer;
 }
 
-.image-text-options input[type="checkbox"] {
-    width: auto;
+.element-editor .image-text-options input[type="checkbox"] {
+    display: inline-block;
+    flex: 0 0 16px;
+    width: 16px;
+    height: 16px;
+    min-width: 16px;
     margin: 0;
     padding: 0;
     accent-color: var(--accent);
