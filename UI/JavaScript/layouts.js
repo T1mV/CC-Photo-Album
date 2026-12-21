@@ -32,6 +32,13 @@ function detectOrientation(images) {
             card.dataset.orientation = "portrait";
         }
     });
+
+    const mainImage = document.querySelector(".main-image");
+
+    if (mainImage) {
+        mainImage.dataset.orientation = mainImage.naturalWidth >= mainImage.naturalHeight 
+        ? "landscape" : "portrait";
+    }
 }
 
 function detectLayout(images) {
@@ -50,15 +57,59 @@ function detectLayout(images) {
 
 async function setAutomaticLayout(images) {
 
-    await Promise.all(images.map(image => image.decode()));
+    const mainImage = document.querySelector(".main-image");
+
+    await Promise.all([
+        ...images.map(image => image.decode()),
+        mainImage ? mainImage.decode() : Promise.resolve()
+    ]);
 
     detectOrientation(images);
-    
     currentLayout = detectLayout(images);
-    
     updateLayout();
-    
+    updatePortraitHeroLayout();
 }
+
+
+
+function updatePortraitHeroLayout() {
+    const mainImage = document.querySelector(".main-image");
+    const mainSection = document.querySelector(".main-image-section");
+
+    if (!mainImage || !mainSection) return;
+
+    if (
+        mainImage.dataset.orientation !== "portrait" ||
+        window.innerWidth <= 800
+    ) {
+        mainSection.style.removeProperty("grid-template-columns");
+        return;
+    }
+
+    if (!mainImage.complete || !mainImage.naturalWidth) return;
+
+    const sectionStyle = getComputedStyle(mainSection);
+    const availableWidth = mainSection.clientWidth - parseFloat(sectionStyle.paddingLeft) - parseFloat(sectionStyle.paddingRight);
+    const availableHeight = mainSection.clientHeight - parseFloat(sectionStyle.paddingTop) - parseFloat(sectionStyle.paddingBottom);
+
+    if (availableWidth <= 0 || availableHeight <= 0) return;
+
+    const maximumImageWidth = availableWidth * (2 / 3);
+    const imageRatio = mainImage.naturalWidth / mainImage.naturalHeight;
+    const actualImageWidth = Math.min(maximumImageWidth, availableHeight * imageRatio);
+
+    mainSection.style.gridTemplateColumns = `${actualImageWidth}px minmax(0, 1fr)`;
+}
+
+const mainImage = document.querySelector(".main-image");
+const mainSection = document.querySelector(".main-image-section");
+
+if (mainImage && mainSection) {
+    mainImage.addEventListener("load", updatePortraitHeroLayout);
+    const heroResizeObserver = new ResizeObserver(() => {updatePortraitHeroLayout()});
+    heroResizeObserver.observe(mainSection);
+}
+
 
 
 nextButton.addEventListener("click", function() {

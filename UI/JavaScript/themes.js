@@ -315,13 +315,13 @@ function applyTheme(themeName) {
     renderDecorations(themeName);
 }
 
-const themeSelector = document.querySelector("#theme-selector");
+const colorsSelector = document.querySelector("#colors-selector");
 
-themeSelector.addEventListener("change", function() {
-    
-    const selectedTheme = themeSelector.value;
-    applyTheme(selectedTheme);
+colorsSelector.addEventListener("change", function() {
 
-})
+    const selectedColors = colorsSelector.value;
+    applyTheme(selectedColors);
+
+});
 
 applyTheme("vintage");

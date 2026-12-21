@@ -154,6 +154,15 @@ LAYOUT 2 - 2x LANDSCAPE, 1x PORTRAIT
     line-height: 1.4;
 }
 
+
+.album-container[data-layout="2"] .small-images:has(
+    .small-image-card:nth-child(3 of [data-orientation="landscape"])
+) .small-image-card:nth-child(3 of [data-orientation="landscape"]) {
+    grid-column: 2;
+    grid-row: 1 / 3;
+}
+
+
 /* =========================================
 LAYOUT 3 - 1x LANDSCAPE, 2x PORTRAITS
 ========================================= */
@@ -164,6 +173,7 @@ LAYOUT 3 - 1x LANDSCAPE, 2x PORTRAITS
     grid-template-rows: repeat(2, minmax(0, 1fr));
     gap: 14px;
     padding: 22px 25px;
+    grid-auto-flow: row;
 }
 
 
@@ -176,11 +186,12 @@ LAYOUT 3 - 1x LANDSCAPE, 2x PORTRAITS
     align-items: center;
 }
 
-/* landscape*/
-
-.album-container[data-layout="3"] .small-image-card[data-orientation="landscape"] {
+.album-container[data-layout="3"] .small-image-card:nth-child(1 of [data-orientation="landscape"]) {
     grid-column: 1 / -1;
     grid-row: 1;
+}
+
+.album-container[data-layout="3"] .small-image-card[data-orientation="landscape"] {
     flex-direction: column;
     gap: 6px;
 }
@@ -199,10 +210,7 @@ LAYOUT 3 - 1x LANDSCAPE, 2x PORTRAITS
     text-align: center;
 }
 
-/* portrait*/
-
 .album-container[data-layout="3"] .small-image-card[data-orientation="portrait"] {
-    grid-row: 2;
     display: grid;
     grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
     align-items: center;
@@ -234,6 +242,7 @@ LAYOUT 3 - 1x LANDSCAPE, 2x PORTRAITS
     font-size: clamp(10px, 0.75vw, 12px);
     line-height: 1.4;
 }
+
 
 /* =========================================
 LAYOUT 4 - 3x PORTRAITS
@@ -284,6 +293,93 @@ LAYOUT 4 - 3x PORTRAITS
 
 
 /* =========================================
+BIG IMAGE
+========================================= */
+
+
+.main-image-section {
+    grid-area: main;
+    display: grid;
+    box-sizing: border-box;
+    padding: 0 0 0 9px;
+    gap: 0;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.album-container[data-mirrored="true"] .main-image-section {
+    padding: 0 9px 0 0;
+}
+
+
+.main-image {
+    grid-area: image;
+    display: block;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+    margin: 0;
+    object-fit: contain;
+    object-position: center;
+}
+
+
+.main-description {
+    grid-area: description;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    min-width: 0;
+    min-height: 0;
+    padding: 25px 30px;
+    margin: 0;
+    overflow-y: auto;
+}
+
+
+
+.main-image-section:has(.main-image[data-orientation="portrait"]) {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-areas: "image description";
+    /* padding: 0; */
+}
+
+.main-image-section:has(.main-image[data-orientation="portrait"]) .main-image {
+    object-position: left center;
+}
+
+
+
+.main-image-section:has(.main-image[data-orientation="landscape"]) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 2fr) minmax(0, 1fr);
+    grid-template-areas: "image" "description";
+}
+
+
+
+@media (max-width: 800px) {
+
+    .main-image-section:has(.main-image[data-orientation="portrait"]),
+    .main-image-section:has(.main-image[data-orientation="landscape"]) {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1.2fr) minmax(0, 0.8fr);
+        grid-template-areas: "image" "description";
+    }
+
+    .main-description {
+        padding: 18px 20px;
+    }
+}
+
+
+
+/* =========================================
 RESPONSIVE LAYOUT
 ========================================= */
 
@@ -291,15 +387,11 @@ RESPONSIVE LAYOUT
 
     .album-container {
         grid-template-columns: 1fr;
-        grid-template-areas:
-            "small"
-            "main";
+        grid-template-areas: "small" "main";
     }
 
     .album-container[data-mirrored="true"] {
-        grid-template-areas:
-            "main"
-            "small";
+        grid-template-areas: "main" "small";
     }
 
     .album-container[data-layout="2"] .small-images,

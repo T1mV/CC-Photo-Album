@@ -105,9 +105,9 @@
                 Mirror layout
             </button>
 
-            <label for="theme-selector">Theme:</label>
+            <label for="colors-selector">Colors:</label>
 
-            <select id="theme-selector">
+            <select id="colors-selector">
                 <option value="vintage">Vintage</option>
                 <option value="nature">Nature</option>
                 <option value="dreamy">Dreamy</option>
@@ -118,6 +118,16 @@
                 <option value="autumn">Autumn</option>
                 <option value="winter">Winter</option>
                 <option value="beach">Beach</option>
+            </select>
+
+            <label for="photo-theme-selector">Theme:</label>
+
+            <select id="photo-theme-selector">
+                <option value="general">A little bit of everything</option>
+                <option value="cluster_0">Cluster 1</option>
+                <option value="cluster_1">Cluster 2</option>
+                <option value="cluster_2">Cluster 3</option>
+                <option value="cluster_3">Cluster 4</option>
             </select>
 
             <button id="edit-album" aria-pressed="false">
@@ -138,11 +148,27 @@
         </div>
 
         <div id="image-editor" hidden>
+
             <p class="image-editor-instructions">
                 Select an image to use in your album:
             </p>
 
+            <div class="image-text-options">
+
+                <label>
+                    <input type="checkbox" id="regenerate-image-title">
+                    Regenerate title when replacing image
+                </label>
+
+                <label>
+                    <input type="checkbox" id="regenerate-image-caption">
+                    Regenerate caption when replacing image
+                </label>
+
+            </div>
+
             <div id="image-gallery" class="image-gallery"></div>
+
         </div>
 
         <div id="caption-editor" hidden>
@@ -157,7 +183,7 @@
                 <span id="title-counter">0 / 50</span>
             </div>
 
-            <button type="button" id="regenerate-title">
+            <button type="button" id="regenerate-title" class="regenerate-button">
                 Regenerate title
             </button>
 
@@ -171,14 +197,13 @@
                 <span id="caption-counter">0 / 250</span>
             </div>
 
-            <button type="button" id="regenerate-caption">
+            <button type="button" id="regenerate-caption" class="regenerate-button">
                 Regenerate caption
             </button>
 
         </div>
 
     </section>
-
 
     </div>
 

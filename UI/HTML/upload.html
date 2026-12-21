@@ -9,14 +9,13 @@
     <title>Create Your Photo Album</title>
 
     <link rel="stylesheet" href="../CSS/upload.css">
-    <script src="../JavaScript/upload.js" defer></script>
-
     <link rel="stylesheet" href="../CSS/style.css">
 
-    <script src="../JavaScript/themes.js" defer></script>
+    <script src="../JavaScript/upload.js" defer></script>
+    <!-- <script src="../JavaScript/themes.js" defer></script>
     <script src="../JavaScript/layouts.js" defer></script>
     <script src="../JavaScript/album.js" defer></script>
-    <script src="../JavaScript/script.js" defer></script>
+    <script src="../JavaScript/script.js" defer></script> -->
 
 </head>
 
@@ -102,6 +101,15 @@
             </div>
 
             <p class="status-message" id="status-message" aria-live="polite"></p>
+
+            <selection id="theme-selection" hidden>
+
+                <h2>Choose your photo album theme</h2>
+                <p>Choose the collection op photos you want to include in your album</p>
+
+                <div id="theme-options" class="theme-options"></div>
+                
+            </selection>
 
             <button
                 type="button"
