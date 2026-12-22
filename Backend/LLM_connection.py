@@ -24,7 +24,7 @@ def check_LLM_connection(image, prompt, model, retries=3):
 def get_LLM_connection(image, prompt, model):
     # Google AI studio connection:
     print(f"Using Google AI Studio and {model}.")
-    client = genai.Client(api_key=os.environ["GOOGLEAI_API_KEY"])
+    client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
 
     img = Image.open(image)
 
