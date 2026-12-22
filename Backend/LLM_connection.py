@@ -4,6 +4,8 @@ from google.genai import types
 from PIL import Image
 from dotenv import load_dotenv
 import time
+import json
+
 
 load_dotenv()
 
@@ -38,6 +40,34 @@ def get_LLM_connection(image, prompt, model):
 
 
 def caption_images(image_paths, model="gemini-3.5-flash-lite"):
+    client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
+    contents = [
+        f'Return a JSON object mapping each filename to {{"title": "...", "caption": "..."}}. '
+        f'Title: {title_prompt} Caption: {caption_prompt}'
+    ]
+    for path in image_paths:
+        with Image.open(path) as img:
+            thumb = img.copy()
+            thumb.thumbnail((512, 512))
+        contents.extend([os.path.basename(path), thumb])
+
+    for attempt in range(3):
+        try:
+            res = client.models.generate_content(
+                model=model,
+                contents=contents,
+                config=types.GenerateContentConfig(temperature=0, response_mime_type="application/json"),
+            )
+            data = json.loads(res.text)
+            if isinstance(data, dict) and any(os.path.basename(p) in data for p in image_paths):
+                return data
+        except Exception as e:
+            print(f"Batch caption failed (attempt {attempt + 1}): {e}")
+            if attempt < 2:
+                time.sleep(3 * (attempt + 1))
+
+    print("Batch caption failed after retries, using original loop...")
+        
     results = {}
     for path in image_paths:
         title = check_LLM_connection(path, title_prompt, model) or "" # empty if the call failed

@@ -64,7 +64,7 @@ function addPhotos(files) {
 
     if (selectionSessionId !== null) return;
 
-    const imageFiles = Array.from(files).filter(file => file.type.startsWith("image/"));
+    const imageFiles = Array.from(files).filter(file => file.type.startsWith("image/") || /\.(heic|heif)$/i.test(file.name));
     const invalidCount = files.length - imageFiles.length;
 
     imageFiles.forEach(file => {

@@ -12,12 +12,18 @@ from pathlib import Path
 from Backend.LLM_connection import caption_images
 from Backend.functions import process_images, select_best_photos
 
+from io import BytesIO
+from PIL import Image
+from pillow_heif import register_heif_opener
+register_heif_opener()
+
+
 
 PROJECT_DIR = Path(__file__).resolve().parent.parent
 SELECTION_DIR = PROJECT_DIR / "Selection"
 SELECTION_SCRIPT = SELECTION_DIR / "4_main.py"
 THEME_SCRIPT = SELECTION_DIR / "5_theme_generator.py"
-SUPPORTED_EXTENSIONS = {".jpg", ".jpeg", ".png"}
+SUPPORTED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".heic", ".heif"}
 SELECTION_SESSIONS = {}
 
 
@@ -77,11 +83,20 @@ def analyse_photos(uploaded_images, progress_file=None):
             if extension not in SUPPORTED_EXTENSIONS:
                 continue
 
-            safe_filename = f"upload_{index}{extension}"
-            image_path = image_dir / safe_filename
-
-            with open(image_path, "wb") as image_file:
-                image_file.write(image_bytes)
+            if extension in {".heic", ".heif"}:
+                safe_filename = f"upload_{index}.jpg"
+                image_path = image_dir / safe_filename
+                with Image.open(BytesIO(image_bytes)) as img:
+                    exif = img.info.get("exif")
+                    if exif:
+                        img.convert("RGB").save(image_path, "JPEG", exif=exif)
+                    else:
+                        img.convert("RGB").save(image_path, "JPEG")
+            else:
+                safe_filename = f"upload_{index}{extension}"
+                image_path = image_dir / safe_filename
+                with open(image_path, "wb") as image_file:
+                    image_file.write(image_bytes)
 
             original_images[safe_filename] = {"filename": filename, "id": photo_id}
 
@@ -325,6 +340,9 @@ def create_album_from_theme(session_id, theme_id, progress_file=None):
     image_cache = {}
 
     update_progress(progress_file, 35, f"Generating titles and captions for {total_candidates} photos...")
+    
+    all_paths = [str(work_dir / "images" / filename) for filename in unique_candidates]
+    all_captions = caption_images(all_paths)
 
     for index, (filename, candidate) in enumerate(unique_candidates.items(), start=1):
 
@@ -336,7 +354,7 @@ def create_album_from_theme(session_id, theme_id, progress_file=None):
 
         media_type, _ = mimetypes.guess_type(original_path.name)
 
-        generated_text = caption_images([str(original_path)]).get(original_path.name, {})
+        generated_text = all_captions.get(original_path.name, {})
 
         image_cache[filename] = {
             "id": original_image["id"],
