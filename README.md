@@ -21,7 +21,7 @@ The following list will briefly run you through how to use our system (including
   - Mirroring the layout
   - Changing the background colours to any of the ones in the pre-defined list.
   - Changing the theme if there are any other options in the list.
-  - Editing the album: click on a photo to swap it for another photo. Some photos may not be available due to the theme. You can also click on the titles and the captions, and manually change them or re-generate them using the LLM. 
+  - Editing the album: click on a photo to swap it for another photo. Some photos may not be available due to the theme. You can also click on the titles and the captions, and manually change them or regenerate them using the LLM. 
 - Finally, you can export/save the photobook as PDF or JPEG.
 
 ## Report
